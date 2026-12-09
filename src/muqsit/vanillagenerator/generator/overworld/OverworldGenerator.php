@@ -34,7 +34,6 @@ use pocketmine\world\format\Chunk;
 use pocketmine\world\format\SubChunk;
 use ReflectionProperty;
 use RuntimeException;
-use function array_key_exists;
 use function assert;
 
 /**
@@ -170,11 +169,7 @@ class OverworldGenerator extends VanillaGenerator{
 		for($x = 0; $x < $size_x; ++$x){
 			for($z = 0; $z < $size_z; ++$z){
 				$id = $grid->getBiome($x, $z);
-				if(array_key_exists($id, self::$GROUND_MAP)){
-					self::$GROUND_MAP[$id]->generateTerrainColumn($world, $random, $cx + $x, $cz + $z, $id, $surface_noise[$x | $z << Chunk::COORD_BIT_SIZE]);
-				}else{
-					$this->ground_gen->generateTerrainColumn($world, $random, $cx + $x, $cz + $z, $id, $surface_noise[$x | $z << Chunk::COORD_BIT_SIZE]);
-				}
+				(self::$GROUND_MAP[$id] ?? $this->ground_gen)->generateTerrainColumn($world, $random, $cx + $x, $cz + $z, $id, $surface_noise[$x | $z << Chunk::COORD_BIT_SIZE]);
 			}
 		}
 		if($random instanceof BufferedRandom){
