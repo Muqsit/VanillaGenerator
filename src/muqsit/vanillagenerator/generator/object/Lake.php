@@ -15,6 +15,7 @@ use pocketmine\block\Wood;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use function array_fill;
 use function array_key_exists;
 
 class Lake extends TerrainObject{
@@ -40,7 +41,7 @@ class Lake extends TerrainObject{
 		$succeeded = false;
 		$source_y -= (int) self::MAX_HEIGHT / 2;
 
-		$lake_map = [];
+		$lake_map = array_fill(0, 2048, 0); // makes $lake_map a list instead of hashmap
 		for($n = 0; $n < $random->nextBoundedInt(4) + 4; ++$n){
 			$size_x = $random->nextFloat() * 6.0 + 3;
 			$size_y = $random->nextFloat() * 4.0 + 2;
