@@ -7,8 +7,7 @@ namespace muqsit\vanillagenerator;
 use muqsit\vanillagenerator\generator\noise\glowstone\PerlinOctaveGenerator;
 use pocketmine\utils\Random;
 use RuntimeException;
-use function array_slice;
-use function array_values;
+use function array_chunk;
 use function count;
 use function fclose;
 use function fread;
@@ -57,9 +56,7 @@ final class NoiseAccelerator{
 	/** @return array{list<float>, list<float>, list<float>} */
 	public function sample(float $x, float $z) : array{
 		$this->send("\x00" . pack("e2", $x, $z));
-		$values = array_values(unpack("e*", $this->readExact(3 * $this->sample_count * 8)));
-		$n = $this->sample_count;
-		return [array_slice($values, 0, $n), array_slice($values, $n, $n), array_slice($values, 2 * $n, $n)];
+		return array_chunk(unpack("e*", $this->readExact(3 * $this->sample_count * 8)), $this->sample_count);
 	}
 
 	/** @return array<int, int> */
