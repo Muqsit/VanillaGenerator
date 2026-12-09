@@ -7,6 +7,7 @@ namespace muqsit\vanillagenerator\generator\object;
 use pocketmine\block\Block;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
+use function array_fill_keys;
 use function array_key_exists;
 
 class BlockPatch extends TerrainObject{
@@ -14,7 +15,7 @@ class BlockPatch extends TerrainObject{
 	private const MIN_RADIUS = 2;
 
 	/** @var int[] */
-	private array $overridables = [];
+	private array $overridables;
 
 	/**
 	 * Creates a patch.
@@ -29,9 +30,7 @@ class BlockPatch extends TerrainObject{
 		private int $vert_radius,
 		int ...$overridables_full_id
 	){
-		foreach($overridables_full_id as $full_id){
-			$this->overridables[$full_id] = $full_id;
-		}
+		$this->overridables = array_fill_keys($overridables_full_id, true);
 	}
 
 	public function generate(ChunkManager $world, Random $random, int $source_x, int $source_y, int $source_z) : bool{
