@@ -79,11 +79,7 @@ class OverworldPopulator implements Populator{
 	}
 
 	private function registerBiomePopulator(BiomePopulator $populator) : void{
-		$biomes = $populator->getBiomes();
-		if($biomes === null){
-			$biomes = array_values((new ReflectionClass(BiomeIds::class))->getConstants());
-		}
-
+		$biomes = $populator->getBiomes() ?? (new ReflectionClass(BiomeIds::class))->getConstants();
 		foreach($biomes as $biome){
 			$this->biome_populators[$biome] = $populator;
 		}
