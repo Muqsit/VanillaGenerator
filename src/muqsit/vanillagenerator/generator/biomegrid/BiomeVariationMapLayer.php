@@ -6,6 +6,7 @@ namespace muqsit\vanillagenerator\generator\biomegrid;
 
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 use ReflectionClass;
+use function array_flip;
 
 class BiomeVariationMapLayer extends MapLayer{
 
@@ -36,10 +37,7 @@ class BiomeVariationMapLayer extends MapLayer{
 	private static array $BIOMES;
 
 	public static function init() : void{
-		self::$BIOMES = [];
-		foreach((new ReflectionClass(BiomeIds::class))->getConstants() as $const => $biomeId){
-			self::$BIOMES[$biomeId] = $const;
-		}
+		self::$BIOMES = array_flip((new ReflectionClass(BiomeIds::class))->getConstants());
 	}
 
 	private MapLayer $below_layer;
