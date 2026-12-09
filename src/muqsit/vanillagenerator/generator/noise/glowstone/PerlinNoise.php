@@ -6,6 +6,7 @@ namespace muqsit\vanillagenerator\generator\noise\glowstone;
 
 use muqsit\vanillagenerator\generator\noise\bukkit\BasePerlinNoiseGenerator;
 use pocketmine\utils\Random;
+use function range;
 
 class PerlinNoise extends BasePerlinNoiseGenerator{
 	/** @noinspection MagicMethodsValidityInspection */
@@ -29,10 +30,7 @@ class PerlinNoise extends BasePerlinNoiseGenerator{
 		// Then randomly shuffle the values so you have a table of 256 random values, but only
 		// contains the values between 0 and 255."
 		// source: https://code.google.com/p/fractalterraingeneration/wiki/Perlin_Noise
-		for($i = 0; $i < 256; ++$i){
-			$this->perm[$i] = $i;
-		}
-
+		$this->perm = range(0, 255);
 		for($i = 0; $i < 256; ++$i){
 			$pos = $rand->nextBoundedInt(256 - $i) + $i;
 			$old = $this->perm[$i];

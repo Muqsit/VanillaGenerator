@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\noise\bukkit;
 
 use pocketmine\utils\Random;
+use function array_merge;
 
 abstract class BasePerlinNoiseGenerator extends NoiseGenerator{
 
@@ -37,10 +38,7 @@ abstract class BasePerlinNoiseGenerator extends NoiseGenerator{
 				176, 115, 121, 50, 45, 127, 4, 150, 254, 138, 236, 205, 93, 222,
 				114, 67, 29, 24, 72, 243, 141, 128, 195, 78, 66, 215, 61, 156, 180
 			];
-
-			for($i = 0; $i < 512; ++$i){
-				$this->perm[$i] = $p[$i & 255];
-			}
+			$this->perm = array_merge($p, $p);
 		}else{
 			$this->offset_x = $rand->nextFloat() * 256;
 			$this->offset_y = $rand->nextFloat() * 256;
