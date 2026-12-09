@@ -91,10 +91,10 @@ jobs:
                   shopt -s nullglob
                   files=(binaries/noise-accelerator-*)
                   ((${#files[@]}))
-                  mkdir -p dist
+                  mkdir -p dist/binaries-for-debugging
                   prefix="dist/${PLUGIN_NAME}-v${PLUGIN_VERSION}"
                   cp base/${PLUGIN_NAME}.phar "$prefix.phar"
-                  cp "${files[@]}" dist/
+                  cp "${files[@]}" dist/binaries-for-debugging/
                   for file in "${files[@]}"; do
                     target=${file##*noise-accelerator-}
                     cp base/${PLUGIN_NAME}.phar "$prefix-${target%.exe}.phar"
