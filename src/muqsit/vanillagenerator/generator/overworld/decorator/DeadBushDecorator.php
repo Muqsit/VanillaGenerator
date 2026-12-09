@@ -11,6 +11,7 @@ use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use function in_array;
 
 class DeadBushDecorator extends Decorator{
 
@@ -33,11 +34,8 @@ class DeadBushDecorator extends Decorator{
 
 			if($world->getBlockAt($x, $y, $z)->getTypeId() === BlockTypeIds::AIR){
 				$block_below = $world->getBlockAt($x, $y - 1, $z)->getTypeId();
-				foreach(self::SOIL_TYPES as $soil){
-					if($soil === $block_below){
-						$world->setBlockAt($x, $y, $z, VanillaBlocks::DEAD_BUSH());
-						break;
-					}
+				if(in_array($block_below, self::SOIL_TYPES, true)){
+					$world->setBlockAt($x, $y, $z, VanillaBlocks::DEAD_BUSH());
 				}
 			}
 		}
