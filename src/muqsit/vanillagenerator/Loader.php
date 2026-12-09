@@ -7,20 +7,30 @@ namespace muqsit\vanillagenerator;
 use Generator;
 use muqsit\vanillagenerator\generator\nether\NetherGenerator;
 use muqsit\vanillagenerator\generator\overworld\OverworldGenerator;
+use pocketmine\command\Command;
+use pocketmine\command\CommandSender;
+use pocketmine\player\Player;
 use pocketmine\plugin\PharPluginLoader;
 use pocketmine\plugin\PluginBase;
 use pocketmine\promise\PromiseResolver;
 use pocketmine\scheduler\AsyncTask;
+use pocketmine\utils\TextFormat;
 use pocketmine\utils\Utils;
 use pocketmine\world\generator\GeneratorManager;
+use pocketmine\world\WorldCreationOptions;
 use RuntimeException;
 use Symfony\Component\Filesystem\Path;
 use function chmod;
 use function copy;
+use function crc32;
 use function explode;
 use function fclose;
 use function file_exists;
+use function fread;
+use function fwrite;
+use function hrtime;
 use function is_resource;
+use function number_format;
 use function php_uname;
 use function proc_close;
 use function proc_open;
@@ -35,14 +45,21 @@ use function unlink;
 use function unpack;
 
 /**
- * @phpstan-type TProcessLifespan Generator<null, string, null, void>
+ * @phpstan-type TProcessStats array{string, int}
+ * @phpstan-type TProcessLifespan Generator<null, TProcessStats, null, void>
  */
 final class Loader extends PluginBase{
 
-	public const int ACCELERATOR_PROTOCOL = 10002;
+	public const int ACCELERATOR_PROTOCOL = 10004;
 
 	/** @var TProcessLifespan|null */
 	private ?Generator $accelerator = null;
+
+	/** @var TProcessStats|null */
+	private ?array $accelerator_stats = null;
+
+	/** @var list<string> */
+	private array $accelerator_notes = [];
 
 	public function onLoad() : void{
 		$generator_manager = GeneratorManager::getInstance();
@@ -56,16 +73,21 @@ final class Loader extends PluginBase{
 		$resolver->getPromise()->onCompletion(function(string $executable_path) : void{
 			$accelerator = $this->setupAccelerator($executable_path);
 			try{
-				$accelerator->current();
+				$this->accelerator_stats = $accelerator->current();
 				$this->accelerator = $accelerator;
 			}catch(RuntimeException $e){
-				$this->getLogger()->warning("Failed to setup noise accelerator: {$e->getMessage()}");
-				$this->getLogger()->warning("The plugin will compute noise in native PHP, which is several times slower.");
+				$this->addAcceleratorNote("Failed to setup noise accelerator: {$e->getMessage()}");
+				$this->addAcceleratorNote("The plugin will compute noise in native PHP, which is several times slower.");
 			}
 		}, function() : void{
-			$this->getLogger()->warning("A noise accelerator executable was not found.");
-			$this->getLogger()->warning("The plugin will compute noise in native PHP, which is several times slower.");
+			$this->addAcceleratorNote("A noise accelerator executable was not found.");
+			$this->addAcceleratorNote("The plugin will compute noise in native PHP, which is several times slower.");
 		});
+	}
+
+	private function addAcceleratorNote(string $note) : void{
+		$this->getLogger()->warning($note);
+		$this->accelerator_notes[] = $note;
 	}
 
 	public function deduceAcceleratorExecutable(PromiseResolver $resolver) : void{
@@ -95,8 +117,8 @@ final class Loader extends PluginBase{
 			$this->getLogger()->debug("Noise acceleration is not supported on your machine (uname={$uname}, os={$os}, arch={$arch})");
 		}elseif(!file_exists($stored_path)){
 			if($this->getPluginLoader() instanceof PharPluginLoader){
-				$this->getLogger()->warning("Noise acceleration builds are supported for your machine, did you pick the wrong PHAR?");
-				$this->getLogger()->warning("Either use the cross-platform PHAR build (it is the PHAR with the largest size), or select the one tagged '{$target}'.");
+				$this->addAcceleratorNote("Noise acceleration builds are supported for your machine, did you pick the wrong PHAR?");
+				$this->addAcceleratorNote("Either use the cross-platform PHAR build (it is the PHAR with the largest size), or select the one tagged '{$target}'.");
 			}
 		}else{
 			$this->getLogger()->debug("Using executable provided by plugin: {$stored_filename}");
@@ -128,6 +150,10 @@ final class Loader extends PluginBase{
 			$endpoint = stream_get_contents($pipes[1], $len);
 			$endpoint !== false || throw new RuntimeException("Failed to read noise accelerator endpoint");
 			strlen($endpoint) === $len || throw new RuntimeException("Failed to read noise accelerator endpoint (" . strlen($endpoint) . " != {$len}");
+			$rtt = hrtime(true);
+			fwrite($pipes[0], "\xff") === 1 || throw new RuntimeException("Failed to write RTT packet");
+			fread($pipes[1], 1) === "\xff" || throw new RuntimeException("Failed to read RTT packet");
+			$rtt = hrtime(true) - $rtt;
 		}catch(RuntimeException $e){
 			proc_terminate($process);
 			if(is_resource($pipes[0])){
@@ -154,7 +180,7 @@ final class Loader extends PluginBase{
 		NoiseAccelerator::$endpoint = $endpoint;
 		$this->getLogger()->debug("Noise accelerator is running on {$endpoint}");
 		try{
-			yield $endpoint;
+			yield [$endpoint, $rtt];
 		}finally{
 			// TODO: let executable handle cleaning up unix sock
 			[$transport, $target] = explode("://", $endpoint, 2);
@@ -183,5 +209,74 @@ final class Loader extends PluginBase{
 	protected function onDisable() : void{
 		$this->accelerator?->next();
 		$this->accelerator = null;
+		$this->accelerator_stats = null;
+	}
+
+	public function onCommand(CommandSender $sender, Command $command, string $label, array $args) : bool{
+		if(isset($args[0])) switch(true){
+			case $args[0] === "create" && isset($args[1], $args[2]):
+				$generator = match($args[1]){
+					"overworld" => "vanilla_overworld",
+					"nether" => "vanilla_nether",
+					default => null
+				};
+				if($generator === null){
+					break;
+				}
+				$opts = WorldCreationOptions::create()
+					->setGeneratorClass(GeneratorManager::getInstance()->getGenerator($generator)->getGeneratorClass());
+				if(isset($args[3])){
+					$seed = (int) $args[3];
+					if($seed === 0 && $args[3] !== "0"){
+						$sender->sendMessage(TextFormat::RED . "You must provide a numeric seed - what is '{$args[3]}'?");
+						$sender->sendMessage(TextFormat::GRAY . "Suggestions: " . crc32($this->getName()));
+						return true;
+					}
+					$opts->setSeed($seed);
+				}
+				$manager = $this->getServer()->getWorldManager();
+				if(!$manager->generateWorld($args[2], $opts)){
+					$sender->sendMessage(TextFormat::RED . "A world with the name '{$args[2]}' already exists.");
+					$sender->sendMessage(TextFormat::GRAY . "Pick a different world name.");
+					return true;
+				}
+				$sender->sendMessage(TextFormat::GREEN . "World '{$args[2]}' (" . TextFormat::GRAY . $generator . TextFormat::GREEN . ") has been created.");
+				$sender->sendMessage(TextFormat::GRAY . "Use /{$label} tp '{$args[2]}' to visit the world.");
+				return true;
+			case $args[0] === "tp" && isset($args[1]):
+				if(!($sender instanceof Player)){
+					$sender->sendMessage(TextFormat::RED . "You must be a player to use this command.");
+					$sender->sendMessage(TextFormat::GRAY . "Join the server and execute '/{$label} {$args[0]} {$args[1]}' again.");
+					return true;
+				}
+				$manager = $this->getServer()->getWorldManager();
+				$manager->loadWorld($args[1]);
+				$world = $manager->getWorldByName($args[1]);
+				if($world === null){
+					$sender->sendMessage(TextFormat::RED . "No world with the name '{$args[1]}' exists.");
+					$sender->sendMessage(TextFormat::GRAY . "Provide a valid world name or use '/{$label} create' to create a new world.");
+					return true;
+				}
+				$sender->sendMessage(TextFormat::GREEN . "Teleporting to  '{$args[1]}'...");
+				if(!$sender->teleport($world->getSafeSpawn())){
+					$sender->sendMessage(TextFormat::RED . "Teleportation failed, perhaps a plugin is preventing you from switching worlds?");
+				}
+				return true;
+			case $args[0] === "info":
+				if($this->accelerator_stats === null){
+					$sender->sendMessage("Acceleration: " . TextFormat::GRAY . "disabled");
+				}else{
+					[$endpoint, $rtt] = $this->accelerator_stats;
+					$sender->sendMessage("Acceleration: " . TextFormat::GRAY . "enabled - rtt " . number_format($rtt / 1_000_000, 3) . "ms over {$endpoint}");
+				}
+				foreach($this->accelerator_notes as $note){
+					$sender->sendMessage(TextFormat::GRAY . "- " . TextFormat::ITALIC . $note);
+				}
+				return true;
+		}
+		$sender->sendMessage("/{$label} create <overworld/nether> <world-name> [seed=random]" . TextFormat::GRAY . " - information about the plugin");
+		$sender->sendMessage("/{$label} tp <world-name>" . TextFormat::GRAY . " - teleport to a world");
+		$sender->sendMessage("/{$label} info" . TextFormat::GRAY . " - information about the plugin");
+		return true;
 	}
 }

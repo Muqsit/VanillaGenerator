@@ -8,3 +8,6 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+[dependencies]
+rayon = "1.12"

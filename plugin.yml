@@ -7,3 +7,11 @@ github: https://github.com/Muqsit
 twitter: https://twitter.com/muqsitrayyan
 forum: https://forums.pmmp.io/members/muqsit.25/
 hotel: trivago
+commands:
+  vanillagen:
+    description: Manage VanillaGenerator plugin
+    permission: vanillagenerator.command
+permissions:
+  vanillagenerator.command:
+    description: Use /vanillagen command
+    default: op

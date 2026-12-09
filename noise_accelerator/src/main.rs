@@ -1,4 +1,4 @@
-const PROTOCOL_VERSION: u32 = 10002;
+const PROTOCOL_VERSION: u32 = 10004;
 
 use std::io::{self, Read, Write};
 use std::net::TcpListener;
@@ -178,12 +178,14 @@ fn handle(mut socket: impl Read + Write) -> io::Result<()> {
                 let x = f64::from_le_bytes(request[..8].try_into().unwrap());
                 let z = f64::from_le_bytes(request[8..].try_into().unwrap());
 
-                let mut remaining = values.as_mut_slice();
-                for group in &groups {
-                    let (samples, rest) = remaining.split_at_mut(group.sx * group.sy * group.sz);
-                    group.sample(x, z, samples);
-                    remaining = rest;
-                }
+                rayon::scope(|scope| {
+                    let mut remaining = values.as_mut_slice();
+                    for group in &groups {
+                        let (samples, rest) = remaining.split_at_mut(group.sx * group.sy * group.sz);
+                        scope.spawn(move |_| group.sample(x, z, samples));
+                        remaining = rest;
+                    }
+                });
 
                 for (bytes, value) in response.chunks_exact_mut(8).zip(&values) {
                     bytes.copy_from_slice(&value.to_le_bytes());
@@ -232,11 +234,19 @@ fn spawn(socket: impl Read + Write + Send + 'static) {
     });
 }
 
-fn announce(endpoint: &str) -> io::Result<()> {
+fn handshake(endpoint: &str) -> io::Result<()> {
     let mut out = io::stdout().lock();
     out.write_all(&PROTOCOL_VERSION.to_le_bytes())?;
     out.write_all(&(endpoint.len() as u16).to_le_bytes())?;
     out.write_all(endpoint.as_bytes())?;
+    out.flush()?;
+
+    let mut ping = [0u8];
+    io::stdin().read_exact(&mut ping)?;
+    if ping != [0xff] {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    out.write_all(&ping)?;
     out.flush()
 }
 
@@ -247,7 +257,7 @@ fn main() -> io::Result<()> {
 
         let path = std::env::temp_dir().join(format!("vg-noise-accel-{}.sock", std::process::id()));
         if let Ok(listener) = UnixListener::bind(&path) {
-            announce(&format!("unix://{}", path.display()))?;
+            handshake(&format!("unix://{}", path.display()))?;
             watch_parent();
             for socket in listener.incoming().flatten() {
                 spawn(socket);
@@ -257,8 +267,7 @@ fn main() -> io::Result<()> {
     }
 
     let listener = TcpListener::bind("127.0.0.1:0")?;
-    announce(&format!("tcp://{}", listener.local_addr()?))?;
-    io::stdout().flush()?;
+    handshake(&format!("tcp://{}", listener.local_addr()?))?;
     for connection in listener.incoming() {
         let socket = connection?;
         socket.set_nodelay(true)?;
