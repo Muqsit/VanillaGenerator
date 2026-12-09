@@ -12,38 +12,18 @@ use pocketmine\utils\Random;
 use pocketmine\world\BlockTransaction;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use function array_column;
+use function array_sum;
 
 class TreeDecorator extends Decorator{
 
-	/**
-	 * @param Random $random
-	 * @param TreeDecoration[] $decorations
-	 * @return class-string<GenericTree>|null
-	 */
-	private static function getRandomTree(Random $random, array $decorations) : ?string{
-		$total_weight = 0;
-		foreach($decorations as $decoration){
-			$total_weight += $decoration->weight;
-		}
-
-		if($total_weight > 0){
-			$weight = $random->nextBoundedInt($total_weight);
-			foreach($decorations as $decoration){
-				$weight -= $decoration->weight;
-				if($weight < 0){
-					return $decoration->class;
-				}
-			}
-		}
-
-		return null;
-	}
-
 	/** @var TreeDecoration[] */
 	private array $trees = [];
+	private int $total_weight;
 
 	final public function setTrees(TreeDecoration ...$trees) : void{
 		$this->trees = $trees;
+		$this->total_weight = array_sum(array_column($trees, "weight"));
 	}
 
 	public function populate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
@@ -57,18 +37,34 @@ class TreeDecorator extends Decorator{
 		}
 	}
 
+	/**
+	 * @param Random $random
+	 * @return class-string<GenericTree>|null
+	 */
+	private function getRandomTree(Random $random) : ?string{
+		if($this->total_weight > 0){
+			$weight = $random->nextBoundedInt($this->total_weight);
+			foreach($this->trees as $decoration){
+				$weight -= $decoration->weight;
+				if($weight < 0){
+					return $decoration->class;
+				}
+			}
+		}
+		return null;
+	}
+
 	public function decorate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
 		$x = $random->nextBoundedInt(16);
 		$z = $random->nextBoundedInt(16);
 		$source_y = $chunk->getHighestBlockAt($x, $z);
-
-		$class = self::getRandomTree($random, $this->trees);
+		$class = $this->getRandomTree($random);
 		if($class !== null){
 			$txn = new BlockTransaction($world);
 			try{
 				/** @var GenericTree $tree */
 				$tree = new $class($random, $txn);
-			}catch(Exception $ex){
+			}catch(Exception){
 				$tree = new GenericTree($random, $txn);
 			}
 			if($tree->generate($world, $random, ($chunk_x << Chunk::COORD_BIT_SIZE) + $x, $source_y, ($chunk_z << Chunk::COORD_BIT_SIZE) + $z)){
