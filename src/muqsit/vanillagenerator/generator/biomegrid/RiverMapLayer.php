@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\biomegrid;
 
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
-use function array_key_exists;
 
 class RiverMapLayer extends MapLayer{
 
@@ -86,7 +85,7 @@ class RiverMapLayer extends MapLayer{
 		$final_values = [];
 		for($i = 0; $i < $size_x * $size_z; ++$i){
 			$val = $merge_values[$i];
-			if(array_key_exists($merge_values[$i], self::$OCEANS)){
+			if(isset(self::$OCEANS[$merge_values[$i]])){
 				$val = $merge_values[$i];
 			}elseif($values[$i] === self::$RIVER_VALUE){
 				$val = self::$SPECIAL_RIVERS[$merge_values[$i]] ?? BiomeIds::RIVER;

@@ -6,7 +6,6 @@ namespace muqsit\vanillagenerator\generator\biomegrid;
 
 use muqsit\vanillagenerator\generator\biomegrid\utils\BiomeEdgeEntry;
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
-use function array_key_exists;
 
 class BiomeEdgeMapLayer extends MapLayer{
 
@@ -70,27 +69,22 @@ class BiomeEdgeMapLayer extends MapLayer{
 				$center_val = $values[$j + 1 + ($i + 1) * $grid_size_x];
 				$val = $center_val;
 				foreach(self::$EDGES as $edge){ // [$map, $entry]
-					if(array_key_exists($center_val, $edge->key)){
+					if(isset($edge->key[$center_val])){
 						$upper_val = $values[$j + 1 + $i * $grid_size_x];
 						$lower_val = $values[$j + 1 + ($i + 2) * $grid_size_x];
 						$left_val = $values[$j + ($i + 1) * $grid_size_x];
 						$right_val = $values[$j + 2 + ($i + 1) * $grid_size_x];
 
-						if($edge->value === null && (
-							!array_key_exists($upper_val, $edge->key)
-							|| !array_key_exists($lower_val, $edge->key)
-							|| !array_key_exists($left_val, $edge->key)
-							|| !array_key_exists($right_val, $edge->key)
-						)){
+						if($edge->value === null && !isset($edge->key[$upper_val], $edge->key[$lower_val], $edge->key[$left_val], $edge->key[$right_val])){
 							$val = $edge->key[$center_val];
 							break;
 						}
 
 						if($edge->value !== null && (
-							array_key_exists($upper_val, $edge->value) ||
-							array_key_exists($lower_val, $edge->value) ||
-							array_key_exists($left_val, $edge->value) ||
-							array_key_exists($right_val, $edge->value)
+							isset($edge->value[$upper_val]) ||
+							isset($edge->value[$lower_val]) ||
+							isset($edge->value[$left_val]) ||
+							isset($edge->value[$right_val])
 						)){
 							$val = $edge->key[$center_val];
 							break;

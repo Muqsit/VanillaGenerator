@@ -6,7 +6,6 @@ namespace muqsit\vanillagenerator\generator\biomegrid;
 
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 use ReflectionClass;
-use function array_key_exists;
 
 class BiomeVariationMapLayer extends MapLayer{
 
@@ -112,16 +111,16 @@ class BiomeVariationMapLayer extends MapLayer{
 				$center_value = $values[$j + 1 + ($i + 1) * $grid_size_x];
 				$variation_value = $variation_values[$j + 1 + ($i + 1) * $grid_size_x];
 				if($center_value !== 0 && $variation_value === 3 && $center_value < 128){
-					$final_values[$j + $i * $size_x] = array_key_exists($center_value + 128, self::$BIOMES) ? $center_value + 128 : $center_value;
+					$final_values[$j + $i * $size_x] = isset(self::$BIOMES[$center_value + 128]) ? $center_value + 128 : $center_value;
 				}elseif($variation_value === 2 || $this->nextInt(3) === 0){
 					$val = $center_value;
-					if(array_key_exists($center_value, self::$VARIATIONS)){
+					if(isset(self::$VARIATIONS[$center_value])){
 						$val = self::$VARIATIONS[$center_value][$this->nextInt(count(self::$VARIATIONS[$center_value]))];
 					}elseif($center_value === BiomeIds::DEEP_OCEAN && $this->nextInt(3) === 0){
 						$val = self::$ISLANDS[$this->nextInt(count(self::$ISLANDS))];
 					}
 					if($variation_value === 2 && $val !== $center_value){
-						$val = array_key_exists($val + 128, self::$BIOMES) ? $val + 128 : $center_value;
+						$val = isset(self::$BIOMES[$val + 128]) ? $val + 128 : $center_value;
 					}
 					if($val !== $center_value){
 						$count = 0;

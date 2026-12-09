@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\biomegrid;
 
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
-use function array_key_exists;
 
 class RarePlainsMapLayer extends MapLayer{
 
@@ -32,7 +31,7 @@ class RarePlainsMapLayer extends MapLayer{
 			for($j = 0; $j < $size_x; ++$j){
 				$this->setCoordsSeed($x + $j, $z + $i);
 				$center_value = $values[$j + 1 + ($i + 1) * $grid_size_x];
-				if($this->nextInt(57) === 0 && array_key_exists($center_value, self::$RARE_PLAINS)){
+				if($this->nextInt(57) === 0 && isset(self::$RARE_PLAINS[$center_value])){
 					$center_value = self::$RARE_PLAINS[$center_value];
 				}
 

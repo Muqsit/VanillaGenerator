@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\biomegrid;
 
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
-use function array_key_exists;
 
 class ShoreMapLayer extends MapLayer{
 
@@ -64,10 +63,10 @@ class ShoreMapLayer extends MapLayer{
 				$left_val = $values[$j + ($i + 1) * $grid_size_x];
 				$right_val = $values[$j + 2 + ($i + 1) * $grid_size_x];
 				$center_val = $values[$j + 1 + ($i + 1) * $grid_size_x];
-				if(!array_key_exists($center_val, self::$OCEANS) && (
-						array_key_exists($upper_val, self::$OCEANS) || array_key_exists($lower_val, self::$OCEANS)
-						|| array_key_exists($left_val, self::$OCEANS) || array_key_exists($right_val, self::$OCEANS)
-					)){
+				if(!isset(self::$OCEANS[$center_val]) && (
+					isset(self::$OCEANS[$upper_val]) || isset(self::$OCEANS[$lower_val]) ||
+					isset(self::$OCEANS[$left_val]) || isset(self::$OCEANS[$right_val])
+				)){
 					$final_values[$j + $i * $size_x] = self::$SPECIAL_SHORES[$center_val] ?? BiomeIds::BEACH;
 				}else{
 					$final_values[$j + $i * $size_x] = $center_val;
