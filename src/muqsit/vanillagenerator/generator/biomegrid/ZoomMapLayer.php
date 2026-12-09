@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\biomegrid;
 
+use function array_fill;
+
 class ZoomMapLayer extends MapLayer{
 
 	public const NORMAL = 0;
@@ -27,7 +29,7 @@ class ZoomMapLayer extends MapLayer{
 
 		$zoom_size_x = $grid_size_x - 1 << 1;
 		// $zoom_size_z = $grid_size_z - 1 << 1;
-		$tmp_values = [];
+		$tmp_values = array_fill(0, $zoom_size_x * (($grid_size_z - 1) << 1), 0); // makes $tmp_values a list instead of hashmap
 		for($i = 0; $i < $grid_size_z - 1; ++$i){
 			$n = $i * 2 * $zoom_size_x;
 			$upper_left_val = $values[$i * $grid_size_x];
