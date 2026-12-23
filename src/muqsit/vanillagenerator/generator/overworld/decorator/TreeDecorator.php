@@ -19,7 +19,7 @@ class TreeDecorator extends Decorator{
 
 	/** @var TreeDecoration[] */
 	private array $trees = [];
-	private int $total_weight;
+	private int $total_weight = 0;
 
 	final public function setTrees(TreeDecoration ...$trees) : void{
 		$this->trees = $trees;

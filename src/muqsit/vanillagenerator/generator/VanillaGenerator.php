@@ -96,14 +96,14 @@ abstract class VanillaGenerator extends Generator{
 	/** @var T */
 	private ?WorldOctaves $octave_cache = null;
 
-	/** @var Populator[] */
-	private array $populators = [];
+	/** @var list<Populator> */
+	private(set) array $populators = [];
 
 	private MapLayerPair $biome_grid;
 
-	public function __construct(int $seed, int $environment, ?string $world_type, GeneratorPreset $preset){
+	public function __construct(int $seed, int $environment, ?string $world_type, GeneratorPreset $preset, ?MapLayerPair $biome_grid = null){
 		parent::__construct($seed, $preset->toString());
-		$this->biome_grid = MapLayer::initialize($seed, $environment, $world_type ?? WorldType::NORMAL);
+		$this->biome_grid = $biome_grid ?? MapLayer::initialize($seed, $environment, $world_type ?? WorldType::NORMAL);
 		self::init();
 	}
 
@@ -155,13 +155,6 @@ abstract class VanillaGenerator extends Generator{
 	 */
 	final protected function getWorldOctaves() : WorldOctaves{
 		return $this->octave_cache ??= $this->createWorldOctaves();
-	}
-
-	/**
-	 * @return Populator[]
-	 */
-	public function getDefaultPopulators() : array{
-		return $this->populators;
 	}
 
 	public function populateChunk(ChunkManager $world, int $chunk_x, int $chunk_z) : void{

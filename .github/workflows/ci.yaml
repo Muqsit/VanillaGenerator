@@ -20,10 +20,6 @@ jobs:
                       runner: ubuntu-24.04-arm
                     - target: x86_64-pc-windows-msvc
                       runner: windows-2022
-                    - target: x86_64-apple-darwin
-                      runner: macos-15-intel
-                    - target: aarch64-apple-darwin
-                      runner: macos-15
         runs-on: ${{ matrix.runner }}
         steps:
             - uses: actions/checkout@v4
@@ -54,6 +50,25 @@ jobs:
                   path: binaries/
                   if-no-files-found: error
 
+    rust-macos:
+        runs-on: macos-15-intel
+        steps:
+            - uses: actions/checkout@v4
+            - name: Compile Rust
+              shell: bash
+              run: |
+                  mkdir -p binaries
+                  for target in x86_64-apple-darwin aarch64-apple-darwin; do
+                    rustup target add "$target"
+                    cargo build --release --locked --manifest-path noise_accelerator/Cargo.toml --target "$target"
+                    cp "noise_accelerator/target/$target/release/noise-accelerator" "binaries/noise-accelerator-$target"
+                  done
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: rust-macos
+                  path: binaries/
+                  if-no-files-found: error
+
     phar:
         uses: axolotl-pm/pmmp-plugin-actions/.github/workflows/build-phar.yml@4b8ffbd22423857c0e62062937b14580a94d8818
         with:
@@ -63,7 +78,7 @@ jobs:
             contents: read
 
     package:
-        needs: [rust, phar]
+        needs: [rust, rust-macos, phar]
         runs-on: ubuntu-24.04
         permissions:
             contents: read
@@ -129,3 +144,66 @@ jobs:
                     | while read -r id; do
                         gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
                       done
+
+    integration:
+        name: Integration (PHP ${{ matrix.php }})${{ matrix.php == '8.4' && ' [C]' || '' }}
+        needs: package
+        strategy:
+            fail-fast: false
+            matrix:
+                php: ['8.4', '8.5', '8.6']
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  persist-credentials: false
+
+            - name: Set up Axolotl
+              shell: bash
+              run: |
+                  curl -fsSL --retry 3 https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-${{ matrix.php }}-latest/PHP-${{ matrix.php }}-Linux-x86_64-PM5.tar.gz | tar -xz -C "$RUNNER_TEMP"
+                  runtime="$RUNNER_TEMP/bin/php7"
+                  printf '\nextension_dir="%s"\n' "$runtime/lib/php/extensions/$(ls "$runtime/lib/php/extensions")" >> "$runtime/bin/php.ini"
+                  echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
+                  echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
+                  echo "$runtime/bin" >> "$GITHUB_PATH"
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: VanillaGenerator-bundle
+                  path: ${{ runner.temp }}/dist
+
+            - name: Prepare Golem test plugin
+              shell: bash
+              run: |
+                  git clone --depth 1 --branch main https://github.com/Cosmoverse/golem.git "$RUNNER_TEMP/golem"
+                  fixture="$RUNNER_TEMP/vanillagenerator-test"
+                  mkdir -p "$fixture/tests"
+                  phars=("$RUNNER_TEMP"/dist/*-x86_64-unknown-linux-musl.phar)
+                  test "${#phars[@]}" = 1
+                  test -f "${phars[0]}"
+                  "$PM_PHP" -r '(new Phar($argv[1]))->extractTo($argv[2]);' "${phars[0]}" "$fixture"
+                  cp tests/*Test.php "$fixture/tests/"
+
+            - name: Run Golem tests
+              env:
+                  COVERAGE: ${{ matrix.php == '8.4' && '1' || '0' }}
+              shell: bash
+              run: |
+                  args=(--path="$RUNNER_TEMP/vanillagenerator-test" --pocketmine=axolotl-pm/PocketMine-MP --php="$PM_PHP" --timeout=900 --log-junit="$RUNNER_TEMP/junit.xml")
+                  if [[ "$COVERAGE" == 1 ]]; then
+                      printf 'auto_prepend_file="%s"\n' "$GITHUB_WORKSPACE/tests/xdebug-filter.php" > "$RUNNER_TEMP/vanillagenerator-test/vanillagenerator-coverage.ini"
+                      export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR-:}${PHP_INI_SCAN_DIR:+:}$RUNNER_TEMP/vanillagenerator-test"
+                      args+=(--coverage-clover="$RUNNER_TEMP/coverage.xml")
+                  fi
+                  "$PM_PHP" "$RUNNER_TEMP/golem/bin/golem" "${args[@]}"
+
+            - uses: actions/upload-artifact@v4
+              if: always()
+              with:
+                  name: VanillaGenerator-tests-php-${{ matrix.php }}
+                  path: |
+                      ${{ runner.temp }}/junit.xml
+                      ${{ runner.temp }}/coverage.xml
+                  if-no-files-found: warn

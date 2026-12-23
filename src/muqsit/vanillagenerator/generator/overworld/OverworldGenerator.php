@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\overworld;
 
 use muqsit\vanillagenerator\generator\Environment;
+use muqsit\vanillagenerator\generator\biomegrid\utils\MapLayerPair;
 use muqsit\vanillagenerator\generator\ground\DirtAndStonePatchGroundGenerator;
 use muqsit\vanillagenerator\generator\ground\DirtPatchGroundGenerator;
 use muqsit\vanillagenerator\generator\ground\GravelPatchGroundGenerator;
@@ -120,13 +121,14 @@ class OverworldGenerator extends VanillaGenerator{
 	private string $type = WorldType::NORMAL;
 	private ?NoiseAccelerator $noise_accelerator = null;
 
-	public function __construct(int $seed, string $preset_string){
+	public function __construct(int $seed, string $preset_string, ?MapLayerPair $biome_grid = null){
 		$preset = SimpleGeneratorPreset::parse($preset_string);
 		parent::__construct(
 			$seed,
 			$preset->exists("environment") ? Environment::fromString($preset->getString("environment")) : Environment::OVERWORLD,
 			$preset->exists("worldtype") ? WorldType::fromString($preset->getString("worldtype")) : null,
-			$preset
+			$preset,
+			$biome_grid
 		);
 		$this->ground_gen = new GroundGenerator();
 		$this->addPopulators(new OverworldPopulator(), new SnowPopulator());

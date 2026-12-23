@@ -34,8 +34,8 @@ use function array_key_exists;
 
 class OverworldPopulator implements Populator{
 
-	/** @var Populator[] */
-	private array $biome_populators = []; // key = biomeId
+	/** @var array<BiomeIds::*, Populator> */
+	private(set) array $biome_populators = [];
 
 	/**
 	 * Creates a populator with biome populators for all vanilla overworld biomes.
@@ -79,7 +79,7 @@ class OverworldPopulator implements Populator{
 	}
 
 	private function registerBiomePopulator(BiomePopulator $populator) : void{
-		$biomes = $populator->getBiomes() ?? (new ReflectionClass(BiomeIds::class))->getConstants();
+		$biomes = $populator->getBiomes() ?? new ReflectionClass(BiomeIds::class)->getConstants();
 		foreach($biomes as $biome){
 			$this->biome_populators[$biome] = $populator;
 		}

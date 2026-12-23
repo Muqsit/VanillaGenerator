@@ -18,7 +18,7 @@ class FlowerDecorator extends Decorator{
 
 	/** @var FlowerDecoration[] */
 	private array $flowers = [];
-	private int $total_weight;
+	private int $total_weight = 0;
 
 	final public function setFlowers(FlowerDecoration ...$flowers) : void{
 		$this->flowers = $flowers;

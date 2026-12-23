@@ -18,7 +18,7 @@ class DoublePlantDecorator extends Decorator{
 
 	/** @var DoublePlantDecoration[] */
 	private array $double_plants = [];
-	private int $total_weight;
+	private int $total_weight = 0;
 
 	final public function setDoublePlants(DoublePlantDecoration ...$double_plants) : void{
 		$this->double_plants = $double_plants;
