@@ -30,11 +30,12 @@ class SnowPopulator implements Populator{
 			for($z = 0; $z < 16; ++$z){
 				$highest_y = $chunk->getHighestBlockAt($x, $z);
 				if($highest_y > 0 && $highest_y < $world_height - 1){
-					$y = $highest_y - 1;
+					$y = $highest_y;
 					if(BiomeClimateManager::isSnowy($chunk->getBiomeId($x, 0, $z), $source_x + $x, $y, $source_z + $z)){
 						switch($block_state_registry->fromStateId($chunk->getBlockStateId($x, $y, $z))->getTypeId()){
 							case BlockTypeIds::WATER:
 							case BlockTypeIds::SNOW:
+							case BlockTypeIds::SNOW_LAYER:
 							case BlockTypeIds::ICE:
 							case BlockTypeIds::PACKED_ICE:
 							case BlockTypeIds::DANDELION:
