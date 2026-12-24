@@ -78,11 +78,10 @@ class SwampTree extends CocoaTree{
 		$chunk_block_x = $source_x & Chunk::COORD_MASK;
 		$chunk_block_z = $source_z & Chunk::COORD_MASK;
 		$states = RuntimeBlockStateRegistry::getInstance()->getAllKnownStates();
-		while($states[$chunk->getBlockStateId($chunk_block_x, $source_y, $chunk_block_z)]->getTypeId() === BlockTypeIds::WATER){
+		while($states[$chunk->getBlockStateId($chunk_block_x, $source_y - 1, $chunk_block_z)]->getTypeId() === BlockTypeIds::WATER){
 			--$source_y;
 		}
 
-		++$source_y;
 		if($this->cannotGenerateAt($source_x, $source_y, $source_z, $world)){
 			return false;
 		}
