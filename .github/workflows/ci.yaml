@@ -159,12 +159,26 @@ jobs:
               with:
                   persist-credentials: false
 
+            - name: Set up PCOV
+              if: matrix.php == '8.4'
+              uses: shivammathur/setup-php@v2
+              env:
+                  phpts: ts
+              with:
+                  php-version: '8.4'
+                  coverage: pcov
+
             - name: Set up Axolotl
               shell: bash
               run: |
                   curl -fsSL --retry 3 https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-${{ matrix.php }}-latest/PHP-${{ matrix.php }}-Linux-x86_64-PM5.tar.gz | tar -xz -C "$RUNNER_TEMP"
                   runtime="$RUNNER_TEMP/bin/php7"
                   printf '\nextension_dir="%s"\n' "$runtime/lib/php/extensions/$(ls "$runtime/lib/php/extensions")" >> "$runtime/bin/php.ini"
+                  if [[ "${{ matrix.php }}" == "8.4" ]]; then
+                      cp "$(php -r 'echo ini_get("extension_dir");')/pcov.so" "$runtime/lib/php/extensions/$(ls "$runtime/lib/php/extensions")/pcov.so"
+                      printf '\nextension=pcov.so\npcov.enabled=0\n' >> "$runtime/bin/php.ini"
+                      "$runtime/bin/php" -c "$runtime/bin/php.ini" --ri pcov
+                  fi
                   echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
                   echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
                   echo "$runtime/bin" >> "$GITHUB_PATH"
@@ -193,8 +207,6 @@ jobs:
               run: |
                   args=(--path="$RUNNER_TEMP/vanillagenerator-test" --pocketmine=axolotl-pm/PocketMine-MP --php="$PM_PHP" --timeout=900 --log-junit="$RUNNER_TEMP/junit.xml")
                   if [[ "$COVERAGE" == 1 ]]; then
-                      printf 'auto_prepend_file="%s"\n' "$GITHUB_WORKSPACE/tests/xdebug-filter.php" > "$RUNNER_TEMP/vanillagenerator-test/vanillagenerator-coverage.ini"
-                      export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR-:}${PHP_INI_SCAN_DIR:+:}$RUNNER_TEMP/vanillagenerator-test"
                       args+=(--coverage-clover="$RUNNER_TEMP/coverage.xml")
                   fi
                   "$PM_PHP" "$RUNNER_TEMP/golem/bin/golem" "${args[@]}"
