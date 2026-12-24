@@ -1,4 +1,4 @@
-name: Compile PHAR
+name: CI
 
 on:
     push:
@@ -12,6 +12,7 @@ permissions:
 
 jobs:
     rust:
+        name: Build accelerator (${{ matrix.target }})
         strategy:
             fail-fast: false
             matrix:
@@ -53,6 +54,7 @@ jobs:
                   if-no-files-found: error
 
     rust-macos:
+        name: Build accelerator (macOS)
         runs-on: macos-15-intel
         steps:
             - uses: actions/checkout@v4
@@ -72,6 +74,7 @@ jobs:
                   if-no-files-found: error
 
     phar:
+        name: Build PHAR
         uses: axolotl-pm/pmmp-plugin-actions/.github/workflows/build-phar.yml@4b8ffbd22423857c0e62062937b14580a94d8818
         with:
             php-version: '8.4'
@@ -80,6 +83,7 @@ jobs:
             contents: read
 
     package:
+        name: Package artifacts
         needs: [rust, rust-macos, phar]
         runs-on: ubuntu-24.04
         permissions:
@@ -148,7 +152,7 @@ jobs:
                       done
 
     integration:
-        name: Integration (PHP ${{ matrix.php }})${{ matrix.php == '8.4' && ' [C]' || '' }}
+        name: Run integration tests (PHP ${{ matrix.php }}${{ matrix.php == '8.4' && ', coverage' || '' }})
         needs: package
         strategy:
             fail-fast: false
@@ -223,6 +227,7 @@ jobs:
                   if-no-files-found: warn
 
     eye-candy:
+        name: Generate eye candy
         needs: integration
         runs-on: ubuntu-latest
         timeout-minutes: 15
@@ -292,6 +297,7 @@ jobs:
                   if-no-files-found: error
 
     release-eye-candy:
+        name: Publish eye candy
         if: github.event_name == 'release'
         needs: eye-candy
         runs-on: ubuntu-latest
