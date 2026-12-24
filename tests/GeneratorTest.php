@@ -12,6 +12,8 @@ use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 use muqsit\vanillagenerator\generator\overworld\populator\OverworldPopulator;
 use Golem\Attribute\DataProvider;
 use Golem\TestCase;
+use muqsit\vanillagenerator\NoiseAccelerator;
+use pocketmine\world\format\io\FastChunkSerializer;
 use pocketmine\world\generator\Generator;
 use pocketmine\world\SimpleChunkManager;
 use pocketmine\world\format\Chunk;
@@ -21,6 +23,9 @@ use function array_change_key_case;
 use function array_diff;
 use function array_flip;
 use function array_keys;
+use function array_map;
+use function assert;
+use function hash;
 
 final class GeneratorTest extends TestCase{
 
@@ -28,22 +33,49 @@ final class GeneratorTest extends TestCase{
 	 * @param array<int, list<int>> $seeds
 	 * @return iterable<string, array{int, int}>
 	 */
-	public static function overworldBiomes(array $seeds = []) : iterable{
+	public static function overworldBiomes(array $seeds = [
+		BiomeIds::SWAMPLAND => [42],
+		BiomeIds::MESA_BRYCE => [1, 0],
+		BiomeIds::ROOFED_FOREST => [2147483647, 987654321],
+		BiomeIds::DESERT => [1],
+		BiomeIds::TAIGA => [987654321],
+		BiomeIds::JUNGLE => [0],
+		BiomeIds::PLAINS => [123]
+	]) : iterable{
 		$names = array_flip(array_change_key_case(new ReflectionClass(BiomeIds::class)->getConstants()));
-		$biomes = array_diff(array_keys(new OverworldPopulator()->biome_populators), [BiomeIds::HELL, BiomeIds::SKY]);
+		$populator = array_find(new OverworldGenerator(0, "")->populators, static fn($p) => $p instanceof OverworldPopulator);
+		assert($populator instanceof OverworldPopulator);
+		$biomes = array_diff(array_keys($populator->biome_populators), [BiomeIds::HELL, BiomeIds::SKY]);
 		foreach($biomes as $biome){
-			yield $names[$biome] => [12345, $biome];
-			foreach($seeds[$biome] ?? [] as $seed){
-				yield "{$names[$biome]}, seed={$seed}" => [$seed, $biome];
+			foreach([12345, ...($seeds[$biome] ?? [])] as $seed){
+				yield "{$names[$biome]}, seed={$seed}, php" => [$seed, $biome, false];
+				yield "{$names[$biome]}, seed={$seed}, acc" => [$seed, $biome, true];
 			}
 		}
 	}
 
 	#[DataProvider("overworldBiomes")]
-	public function testOverworldBiome(int $seed, int $biome) : void{
+	public function testOverworldBiome(int $seed, int $biome, bool $accelerated) : void{
+		static $native_hashes = [];
+
 		$layer = new ConstantBiomeMapLayer($seed, $biome);
 		$generator = new OverworldGenerator($seed, "", new MapLayerPair($layer, $layer));
-		$this->generateAndPopulate($generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), $biome);
+		$endpoint = NoiseAccelerator::$endpoint;
+		NoiseAccelerator::$endpoint = $accelerated ? $endpoint : null;
+		try{
+			$hash = $this->generateAndPopulate($generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), $biome);
+		}finally{
+			NoiseAccelerator::$endpoint = $endpoint;
+		}
+
+		if($accelerated){
+			$this->assertNotNull($generator->noise_accelerator);
+			$this->assertSame($native_hashes[$biome][$seed] ?? null, $hash);
+			unset($native_hashes[$biome][$seed]);
+		}else{
+			$this->assertNull($generator->noise_accelerator);
+			$native_hashes[$biome][$seed] = $hash;
+		}
 	}
 
 	public function testNetherBiome(int $seed = 12345) : void{
@@ -51,14 +83,17 @@ final class GeneratorTest extends TestCase{
 		$this->generateAndPopulate($generator, new SimpleChunkManager(0, $generator->getMaxY()), BiomeIds::HELL);
 	}
 
-	private function generateAndPopulate(Generator $generator, SimpleChunkManager $world, int $biome) : void{
+	/** @return list<string> */
+	private function generateAndPopulate(Generator $generator, SimpleChunkManager $world, int $biome) : array{
+		$chunks = [];
 		for($z = -1; $z <= 1; ++$z){
 			for($x = -1; $x <= 1; ++$x){
-				$world->setChunk($x, $z, new Chunk([], false));
+				$world->setChunk($x, $z, $chunks[] = new Chunk([], false));
 				$generator->generateChunk($world, $x, $z);
 			}
 		}
 		$this->assertSame($biome, $world->getChunk(0, 0)->getBiomeId(8, 8, 8));
 		$generator->populateChunk($world, 0, 0);
+		return array_map(static fn($c) => hash("xxh128", FastChunkSerializer::serializeTerrain($c)), $chunks);
 	}
 }

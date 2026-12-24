@@ -119,7 +119,7 @@ class OverworldGenerator extends VanillaGenerator{
 
 	private GroundGenerator $ground_gen;
 	private string $type = WorldType::NORMAL;
-	private ?NoiseAccelerator $noise_accelerator = null;
+	private(set) ?NoiseAccelerator $noise_accelerator = null;
 
 	public function __construct(int $seed, string $preset_string, ?MapLayerPair $biome_grid = null){
 		$preset = SimpleGeneratorPreset::parse($preset_string);
