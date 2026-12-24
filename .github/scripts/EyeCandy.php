@@ -27,6 +27,7 @@ use RuntimeException;
 use SOFe\AwaitGenerator\Await;
 use function getenv;
 use function imagepng;
+use const PHP_INT_MAX;
 
 require_once getenv("VG_SOURCE_ROOT") . "/tests/BiomeProvider.php";
 
@@ -44,7 +45,7 @@ final class EyeCandy extends PluginBase{
 	}
 
 	private function render() : Generator{
-		$render = MapRender::create($this);
+		$render = new MapRender($this, chunks_per_tick: PHP_INT_MAX);
 		$workers = (int) getenv("VG_SNAPSHOT_WORKERS");
 		$worker = (int) getenv("VG_SNAPSHOT_WORKER");
 		$directory = getenv("VG_SNAPSHOT_DIR");
@@ -58,7 +59,7 @@ final class EyeCandy extends PluginBase{
 			$generator = new OverworldGenerator($seed, "", new MapLayerPair($layer, $layer));
 			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), "{$directory}/" . self::biomeName($biome) . "--{$biome}--{$seed}.png");
 		}
-		$render = new MapRender($this, max_subchunk_index: 7, cavity: 1);
+		$render = new MapRender($this, chunks_per_tick: PHP_INT_MAX, max_subchunk_index: 7, cavity: 1);
 		foreach(self::netherBiomes() as [$seed, $biome, $accelerated]){
 			if(!$accelerated || $index++ % $workers !== $worker){
 				continue;
