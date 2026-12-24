@@ -57,7 +57,7 @@ class TreeDecorator extends Decorator{
 	public function decorate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
 		$x = $random->nextBoundedInt(16);
 		$z = $random->nextBoundedInt(16);
-		$source_y = $chunk->getHighestBlockAt($x, $z);
+		$source_y = $chunk->getHighestBlockAt($x, $z) + 1;
 		$class = $this->getRandomTree($random);
 		if($class !== null){
 			$txn = new BlockTransaction($world);
