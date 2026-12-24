@@ -12,29 +12,21 @@ permissions:
 
 jobs:
     rust-linux:
-        name: Build accelerator (${{ matrix.target }})
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - target: x86_64-unknown-linux-musl
-                      runner: ubuntu-24.04
-        runs-on: ${{ matrix.runner }}
+        name: Build accelerator (x86_64-unknown-linux-musl)
+        runs-on: ubuntu-24.04
+        env:
+            TARGET: x86_64-unknown-linux-musl
         steps: &rust-steps
             - uses: actions/checkout@v4
             - name: Install musl toolchain
               if: runner.os == 'Linux'
               run: sudo apt-get update && sudo apt-get install -y musl-tools
             - name: Compile Rust
-              env:
-                  TARGET: ${{ matrix.target }}
               shell: bash
               run: |
                   rustup target add "$TARGET"
                   cargo build --release --locked --manifest-path noise_accelerator/Cargo.toml --target "$TARGET"
             - name: Stage executable
-              env:
-                  TARGET: ${{ matrix.target }}
               shell: bash
               run: |
                   extension=''
@@ -45,7 +37,7 @@ jobs:
                   cp "$source" "binaries/noise-accelerator-$TARGET$extension"
             - uses: actions/upload-artifact@v4
               with:
-                  name: rust-${{ matrix.target }}
+                  name: rust-${{ env.TARGET }}
                   path: binaries/
                   if-no-files-found: error
 
@@ -60,6 +52,8 @@ jobs:
                     - target: x86_64-pc-windows-msvc
                       runner: windows-2022
         runs-on: ${{ matrix.runner }}
+        env:
+            TARGET: ${{ matrix.target }}
         steps: *rust-steps
 
     rust-macos:
