@@ -56,7 +56,7 @@ abstract class VanillaGenerator extends Generator{
 		return $logger;
 	}
 
-	private static function init() : void{
+	public static function init() : void{
 		static $init = false;
 		if($init){
 			return;

@@ -12,6 +12,7 @@ use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 use muqsit\vanillagenerator\generator\overworld\populator\OverworldPopulator;
 use Golem\Attribute\DataProvider;
 use Golem\TestCase;
+use muqsit\vanillagenerator\generator\VanillaGenerator;
 use muqsit\vanillagenerator\NoiseAccelerator;
 use pocketmine\world\format\io\FastChunkSerializer;
 use pocketmine\world\generator\Generator;
@@ -24,11 +25,15 @@ use function array_diff;
 use function array_flip;
 use function array_keys;
 use function array_map;
-use function assert;
 use function hash;
 use function usort;
 
 final class GeneratorTest extends TestCase{
+
+	protected function setUp() : null{
+		VanillaGenerator::init();
+		return parent::setUp();
+	}
 
 	/**
 	 * @param array<int, list<int>> $seeds
@@ -43,10 +48,9 @@ final class GeneratorTest extends TestCase{
 		BiomeIds::JUNGLE => [0],
 		BiomeIds::PLAINS => [123]
 	]) : iterable{
+		VanillaGenerator::init();
 		$names = array_flip(array_change_key_case(new ReflectionClass(BiomeIds::class)->getConstants()));
-		$populator = array_find(new OverworldGenerator(0, "")->populators, static fn($p) => $p instanceof OverworldPopulator);
-		assert($populator instanceof OverworldPopulator);
-		$biomes = array_diff(array_keys($populator->biome_populators), [BiomeIds::HELL, BiomeIds::SKY]);
+		$biomes = array_diff(array_keys(new OverworldPopulator()->biome_populators), [BiomeIds::HELL, BiomeIds::SKY]);
 		usort($biomes, static fn($a, $b) => $names[$a] <=> $names[$b]);
 		foreach($biomes as $biome){
 			foreach([12345, ...($seeds[$biome] ?? [])] as $seed){
