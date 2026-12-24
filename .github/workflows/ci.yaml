@@ -11,7 +11,7 @@ permissions:
     contents: read
 
 jobs:
-    rust:
+    rust-linux:
         name: Build accelerator (${{ matrix.target }})
         strategy:
             fail-fast: false
@@ -19,12 +19,8 @@ jobs:
                 include:
                     - target: x86_64-unknown-linux-musl
                       runner: ubuntu-24.04
-                    - target: aarch64-unknown-linux-musl
-                      runner: ubuntu-24.04-arm
-                    - target: x86_64-pc-windows-msvc
-                      runner: windows-2022
         runs-on: ${{ matrix.runner }}
-        steps:
+        steps: &rust-steps
             - uses: actions/checkout@v4
             - name: Install musl toolchain
               if: runner.os == 'Linux'
@@ -52,6 +48,19 @@ jobs:
                   name: rust-${{ matrix.target }}
                   path: binaries/
                   if-no-files-found: error
+
+    rust:
+        name: Build accelerator (${{ matrix.target }})
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - target: aarch64-unknown-linux-musl
+                      runner: ubuntu-24.04-arm
+                    - target: x86_64-pc-windows-msvc
+                      runner: windows-2022
+        runs-on: ${{ matrix.runner }}
+        steps: *rust-steps
 
     rust-macos:
         name: Build accelerator (macOS)
@@ -84,11 +93,8 @@ jobs:
 
     package:
         name: Package artifacts
-        needs: [rust, rust-macos, phar]
+        needs: [rust-linux, rust, rust-macos, phar]
         runs-on: ubuntu-24.04
-        permissions:
-            contents: read
-            actions: write
         steps:
             - uses: actions/download-artifact@v4
               with:
@@ -139,21 +145,10 @@ jobs:
                   name: ${{ needs.phar.outputs.plugin-name }}-bundle
                   path: dist/
                   if-no-files-found: error
-            - name: Remove intermediate artifacts
-              if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  BASE_ARTIFACT: ${{ needs.phar.outputs.artifact-name }}
-              run: |
-                  gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
-                    | jq -r --arg base "$BASE_ARTIFACT" '.artifacts[] | select(.name == $base or (.name | startswith("rust-"))) | .id' \
-                    | while read -r id; do
-                        gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
-                      done
 
     integration:
         name: Run integration tests (PHP ${{ matrix.php }}${{ matrix.php == '8.4' && ', coverage' || '' }})
-        needs: package
+        needs: [rust-linux, phar]
         strategy:
             fail-fast: false
             matrix:
@@ -189,10 +184,30 @@ jobs:
                   echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
                   echo "$runtime/bin" >> "$GITHUB_PATH"
 
-            - uses: actions/download-artifact@v4
+            - &download-base-phar
+              uses: actions/download-artifact@v4
               with:
-                  name: VanillaGenerator-bundle
-                  path: ${{ runner.temp }}/dist
+                  name: ${{ needs.phar.outputs.artifact-name }}
+                  path: ${{ runner.temp }}/base
+
+            - &download-linux-accelerator
+              uses: actions/download-artifact@v4
+              with:
+                  name: rust-x86_64-unknown-linux-musl
+                  path: ${{ runner.temp }}/binaries
+
+            - &package-linux-phar
+              name: Package Linux PHAR
+              env:
+                  PLUGIN_NAME: ${{ needs.phar.outputs.plugin-name }}
+                  PLUGIN_VERSION: ${{ needs.phar.outputs.plugin-version }}
+              run: |
+                  mkdir -p "$RUNNER_TEMP/dist"
+                  target=x86_64-unknown-linux-musl
+                  binary="noise-accelerator-$target"
+                  phar="$RUNNER_TEMP/dist/$PLUGIN_NAME-v$PLUGIN_VERSION-$target.phar"
+                  cp "$RUNNER_TEMP/base/$PLUGIN_NAME.phar" "$phar"
+                  "$PM_PHP" -d phar.readonly=0 -r '$phar = new Phar($argv[1]); $phar->setAlias(basename($argv[1])); $phar->addFile($argv[2], "resources/" . basename($argv[2]));' "$phar" "$RUNNER_TEMP/binaries/$binary"
 
             - name: Prepare Golem test plugin
               shell: bash
@@ -228,7 +243,7 @@ jobs:
 
     eye-candy:
         name: Generate eye candy
-        needs: integration
+        needs: [rust-linux, phar]
         runs-on: ubuntu-latest
         timeout-minutes: 15
         steps:
@@ -259,10 +274,9 @@ jobs:
                   echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
                   echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
 
-            - uses: actions/download-artifact@v4
-              with:
-                  name: VanillaGenerator-bundle
-                  path: ${{ runner.temp }}/dist
+            - *download-base-phar
+            - *download-linux-accelerator
+            - *package-linux-phar
 
             - name: Render biome snapshots
               env:
@@ -284,8 +298,10 @@ jobs:
             - name: Build biome eye candy
               run: |
                   python -m pip install Pillow==13.0.0
-                  python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.svg"
+                  python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.svg" &
+                  grid_pid=$!
                   python .github/scripts/biome-animation.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.webp"
+                  wait "$grid_pid"
 
             - uses: actions/upload-artifact@v4
               with:
@@ -299,7 +315,7 @@ jobs:
     release-eye-candy:
         name: Publish eye candy
         if: github.event_name == 'release'
-        needs: eye-candy
+        needs: [eye-candy, integration, package]
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -314,3 +330,22 @@ jobs:
                   GH_REPO: ${{ github.repository }}
                   RELEASE_TAG: ${{ github.event.release.tag_name }}
               run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.svg artifacts/eye-candy.webp --clobber
+
+    cleanup:
+        name: Remove intermediate artifacts
+        needs: [phar, package, integration, eye-candy]
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-24.04
+        permissions:
+            actions: write
+        steps:
+            - name: Remove intermediate artifacts
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  BASE_ARTIFACT: ${{ needs.phar.outputs.artifact-name }}
+              run: |
+                  gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+                    | jq -r --arg base "$BASE_ARTIFACT" '.artifacts[] | select(.name == $base or (.name | startswith("rust-"))) | .id' \
+                    | while read -r id; do
+                        gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+                      done
