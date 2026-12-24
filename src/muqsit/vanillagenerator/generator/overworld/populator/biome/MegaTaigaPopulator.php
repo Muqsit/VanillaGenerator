@@ -41,6 +41,7 @@ class MegaTaigaPopulator extends TaigaPopulator{
 	}
 
 	protected function initPopulators() : void{
+		parent::initPopulators();
 		$this->tree_decorator->setTrees(...self::$TREES);
 		$this->tall_grass_decorator->setAmount(7);
 		$this->dead_bush_decorator->setAmount(0);

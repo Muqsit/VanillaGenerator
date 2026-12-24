@@ -9,6 +9,7 @@ use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 class DesertMountainsPopulator extends DesertPopulator{
 
 	protected function initPopulators() : void{
+		parent::initPopulators();
 		$this->water_lake_decorator->setAmount(1);
 	}
 
