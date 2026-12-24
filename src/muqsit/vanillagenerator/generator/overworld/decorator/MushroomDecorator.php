@@ -36,7 +36,7 @@ class MushroomDecorator extends Decorator{
 		if($random->nextFloat() < $this->density){
 			$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
 			$source_z = ($chunk_z << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
-			$source_y = $chunk->getHighestBlockAt($source_x & Chunk::COORD_MASK, $source_z & Chunk::COORD_MASK);
+			$source_y = $chunk->getHighestBlockAt($source_x & Chunk::COORD_MASK, $source_z & Chunk::COORD_MASK) + 1;
 			$source_y = $this->fixed_height_range ? $source_y : $random->nextBoundedInt($source_y << 1);
 
 			$height = $world->getMaxY();

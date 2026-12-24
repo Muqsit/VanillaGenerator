@@ -32,6 +32,7 @@ use muqsit\vanillagenerator\generator\overworld\populator\biome\JungleEdgePopula
 use muqsit\vanillagenerator\generator\overworld\populator\biome\JunglePopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\MegaSpruceTaigaPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\MegaTaigaPopulator;
+use muqsit\vanillagenerator\generator\overworld\populator\biome\MushroomIslandPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\PlainsPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\RoofedForestPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\SavannaPopulator;
@@ -79,6 +80,7 @@ abstract class VanillaGenerator extends Generator{
 		BiomePopulator::init();
 		ExtremeHillsPopulator::init();
 		MegaSpruceTaigaPopulator::init();
+		MushroomIslandPopulator::init();
 		TaigaPopulator::init();
 		ForestPopulator::init();
 		BirchForestPopulator::init();
