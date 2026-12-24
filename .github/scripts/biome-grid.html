@@ -119,7 +119,7 @@ function inspect(event) {
     const z = Math.max(0, Math.min(canvas.height - 1, Math.floor((event.clientY - rect.top) * canvas.height / rect.height)));
     const rgba = context.getImageData(x, z, 1, 1).data;
     const hex = "#" + [...rgba.slice(0, 3)].map(channel => channel.toString(16).padStart(2, "0")).join("");
-    pixel.textContent = "Pixel (" + x + ", " + z + ") · Chunk (" + Math.floor(x / 16) + ", " + Math.floor(z / 16) + ") ·";
+    pixel.textContent = "Pixel (" + x + ", " + z + ") · Chunk (" + (Number(selected.originX) + (x >> Number(selected.chunkBits))) + ", " + (Number(selected.originZ) + (z >> Number(selected.chunkBits))) + ") ·";
     document.getElementById("swatch").style.backgroundColor = "rgba(" + [...rgba.slice(0, 3), rgba[3] / 255].join(",") + ")";
     document.getElementById("pixel-value").textContent = hex + " · RGBA " + rgba.join(", ");
     pixelColor.hidden = false;
@@ -164,8 +164,9 @@ gallery.addEventListener("click", async event => {
     canvas.height = image.naturalHeight;
     context.drawImage(image, 0, 0);
     const inspection = canvas.parentElement;
-    inspection.style.setProperty("--chunk-x", "calc(100% * 16 / " + canvas.width + ")");
-    inspection.style.setProperty("--chunk-y", "calc(100% * 16 / " + canvas.height + ")");
+    const chunkSize = 1 << Number(selected.chunkBits);
+    inspection.style.setProperty("--chunk-x", "calc(100% * " + chunkSize + " / " + canvas.width + ")");
+    inspection.style.setProperty("--chunk-y", "calc(100% * " + chunkSize + " / " + canvas.height + ")");
     document.getElementById("selection").textContent = card.dataset.name + " (" + card.dataset.id + ") · Seed " + card.dataset.seed;
     resetPixel();
     viewer.showModal();
@@ -186,7 +187,7 @@ canvas.addEventListener("pointermove", inspect);
 canvas.addEventListener("pointerleave", resetPixel);
 canvas.addEventListener("click", inspect);
 copy.addEventListener("click", async () => {
-    const details = "Biome ID: " + selected.id + "\nSeed: " + selected.seed;
+    const details = "Biome ID: " + selected.id + "\nSeed: " + selected.seed + (selected.chunk ? "\nChunk: " + selected.chunk : "");
     try {
         await navigator.clipboard.writeText(details);
     } catch {

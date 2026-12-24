@@ -36,6 +36,23 @@ trait BiomeProvider{
 		yield from self::namedRecords(array_keys(new OverworldPopulator()->biome_populators), $seeds);
 	}
 
+	/** @return iterable<string, array{int, int, int, int, list<int>, bool}> */
+	public static function naturalOverworldBiomes() : iterable{
+		foreach([
+			[12345, 12, -22, BiomeIds::ICE_PLAINS, [BiomeIds::OCEAN, BiomeIds::RIVER, BiomeIds::FROZEN_RIVER, BiomeIds::ICE_PLAINS, BiomeIds::ICE_MOUNTAINS, BiomeIds::COLD_BEACH]],
+			[12345, 24, -21, BiomeIds::ICE_PLAINS, [BiomeIds::OCEAN, BiomeIds::RIVER, BiomeIds::FROZEN_RIVER, BiomeIds::ICE_PLAINS, BiomeIds::DEEP_OCEAN, BiomeIds::COLD_BEACH]],
+			[42, -16, -27, BiomeIds::SWAMPLAND_MUTATED, [BiomeIds::TAIGA, BiomeIds::RIVER, BiomeIds::MEGA_TAIGA, BiomeIds::TAIGA_MUTATED, BiomeIds::SWAMPLAND_MUTATED]],
+			[42, 15, 22, BiomeIds::SAVANNA, [BiomeIds::PLAINS, BiomeIds::DESERT, BiomeIds::RIVER, BiomeIds::SAVANNA, BiomeIds::SAVANNA_PLATEAU]],
+			[42, -17, 26, BiomeIds::SWAMPLAND, [BiomeIds::SWAMPLAND, BiomeIds::RIVER, BiomeIds::BIRCH_FOREST_HILLS, BiomeIds::BIRCH_FOREST_MUTATED, BiomeIds::BIRCH_FOREST_HILLS_MUTATED]],
+			[-295982828, -30, 10, BiomeIds::RIVER, [BiomeIds::PLAINS, BiomeIds::EXTREME_HILLS, BiomeIds::FOREST, BiomeIds::RIVER, BiomeIds::EXTREME_HILLS_PLUS_TREES_MUTATED]],
+			[-295982828, -9, 23, BiomeIds::FOREST_HILLS, [BiomeIds::PLAINS, BiomeIds::FOREST, BiomeIds::RIVER, BiomeIds::FOREST_HILLS, BiomeIds::SUNFLOWER_PLAINS]]
+		] as [$seed, $chunk_x, $chunk_z, $biome, $biomes]){
+			$name = "natural, seed={$seed}, chunk=({$chunk_x}, {$chunk_z})";
+			yield "{$name}, php" => [$seed, $chunk_x, $chunk_z, $biome, $biomes, false];
+			yield "{$name}, acc" => [$seed, $chunk_x, $chunk_z, $biome, $biomes, true];
+		}
+	}
+
 	/**
 	 * @return iterable<string, array{int, int, bool}>
 	 */

@@ -6,7 +6,7 @@ from sys import argv
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 source, output = map(Path, argv[1:])
-images, labels = [], []
+images, labels, details = [], [], []
 seen = set()
 for file in sorted(source.glob("*--12345.png")):
     image = Image.open(file).convert("RGB")
@@ -15,7 +15,9 @@ for file in sorted(source.glob("*--12345.png")):
         continue
     seen.add(key)
     name, biome_id, _ = file.stem.split("--")
+    name, chunk = name.rsplit("_at_", 1) if name.startswith("natural_") else (name, "")
     images.append(image)
+    details.append("Seed 12345" + (f" · Chunk ({chunk})" if chunk else ""))
     labels.append(f"{name.replace('_', ' ').title()} ({biome_id})")
 
 distances = {}
@@ -55,7 +57,7 @@ for i, j in zip(order, order[1:] + order[:1]):
     frame.paste(tiles[i])
     draw = ImageDraw.Draw(frame)
     draw.text((size / 2, size + 20), labels[i], font=name_font, fill="#f2f4f8", anchor="mm")
-    draw.text((size / 2, size + 52), "Seed 12345", font=seed_font, fill="#a7b0be", anchor="mm")
+    draw.text((size / 2, size + 52), details[i], font=seed_font, fill="#a7b0be", anchor="mm")
     frames.append(frame)
     durations.append(450)
 

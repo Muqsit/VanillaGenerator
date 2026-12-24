@@ -35,16 +35,20 @@ for i, file in enumerate(files):
     buffer = BytesIO()
     image.save(buffer, "WEBP", lossless=True, method=6, exact=True)
     data = b64encode(buffer.getvalue()).decode("ascii")
-    name = biome.replace("_", " ").title()
+    name, chunk = biome.rsplit("_at_", 1) if biome.startswith("natural_") else (biome, "")
+    name = name.replace("_", " ").title()
     label = f"{name} ({biome_id})"
     mapping = file.with_suffix(".blocks.json").read_bytes()
     blocks = json.loads(mapping)
     if (blocks["width"], blocks["height"]) != image.size or len(blocks["columns"]) != image.width * image.height:
         raise SystemExit(f"Invalid block mapping: {file}")
     mapping_data = b64encode(zlib.compress(mapping, 9)).decode("ascii")
+    chunk_bits = blocks["chunk_bits"]
+    chunk_size = 1 << chunk_bits
     cards.append(
-        f'<figure data-name="{escape(name, quote=True)}" data-id="{biome_id}" data-seed="{seed}" data-index="{i}" data-file="{escape(file.name, quote=True)}" data-blocks="{mapping_data}" '
-        f'style="--chunk-x:{16 / image.width * 100}%;--chunk-y:{16 / image.height * 100}%">'
+        f'<figure data-name="{escape(name, quote=True)}" data-id="{biome_id}" data-seed="{seed}" data-chunk="{escape(chunk, quote=True)}" data-index="{i}" data-file="{escape(file.name, quote=True)}" data-blocks="{mapping_data}" '
+        f'data-chunk-bits="{chunk_bits}" data-origin-x="{blocks["origin_chunk_x"]}" data-origin-z="{blocks["origin_chunk_z"]}" '
+        f'style="--chunk-x:{chunk_size / image.width * 100}%;--chunk-y:{chunk_size / image.height * 100}%">'
         f'<button type="button" class="map" aria-label="Inspect {escape(label, quote=True)}">'
         f'<img src="data:image/webp;base64,{data}" alt="{escape(label, quote=True)}"></button>'
         f'<figcaption><span style="color:{colours[biome_id]}">{escape(label)}</span>'

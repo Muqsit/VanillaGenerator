@@ -62,6 +62,14 @@ final class EyeCandy extends PluginBase{
 			$generator = new OverworldGenerator($seed, "", new MapLayerPair($layer, $layer));
 			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), "{$directory}/" . self::biomeName($biome) . "--{$biome}--{$seed}.png");
 		}
+		foreach(self::naturalOverworldBiomes() as [$seed, $chunk_x, $chunk_z, $biome, , $accelerated]){
+			if(!$accelerated || $index++ % $workers !== $worker){
+				continue;
+			}
+			$generator = new OverworldGenerator($seed, "");
+			$name = "natural_" . self::biomeName($biome) . "_at_{$chunk_x},{$chunk_z}";
+			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), "{$directory}/{$name}--{$biome}--{$seed}.png", $chunk_x, $chunk_z);
+		}
 		$render = new MapRender($this, chunks_per_tick: PHP_INT_MAX, max_subchunk_index: 7, cavity: 1);
 		foreach(self::netherBiomes() as [$seed, $biome, $accelerated]){
 			if(!$accelerated || $index++ % $workers !== $worker){
@@ -73,16 +81,16 @@ final class EyeCandy extends PluginBase{
 		$this->getServer()->shutdown();
 	}
 
-	private function snapshot(MapRender $render, World $target, VanillaGenerator $generator, SimpleChunkManager $world, string $file) : Generator{
+	private function snapshot(MapRender $render, World $target, VanillaGenerator $generator, SimpleChunkManager $world, string $file, int $chunk_x = 0, int $chunk_z = 0) : Generator{
 		for($z = -5; $z <= 5; ++$z){
 			for($x = -5; $x <= 5; ++$x){
-				$world->setChunk($x, $z, new Chunk([], false));
-				$generator->generateChunk($world, $x, $z);
+				$world->setChunk($chunk_x + $x, $chunk_z + $z, new Chunk([], false));
+				$generator->generateChunk($world, $chunk_x + $x, $chunk_z + $z);
 			}
 		}
 		for($z = -4; $z <= 4; ++$z){
 			for($x = -4; $x <= 4; ++$x){
-				$generator->populateChunk($world, $x, $z);
+				$generator->populateChunk($world, $chunk_x + $x, $chunk_z + $z);
 			}
 		}
 		$generator->noise_accelerator ?? throw new RuntimeException("Noise accelerator unavailable");
@@ -93,7 +101,7 @@ final class EyeCandy extends PluginBase{
 		$types = array_flip((new ReflectionClass(BlockTypeIds::class))->getConstants());
 		for($z = -4; $z <= 4; ++$z){
 			for($x = -4; $x <= 4; ++$x){
-				$chunk = $world->getChunk($x, $z);
+				$chunk = $world->getChunk($chunk_x + $x, $chunk_z + $z);
 				$target->setChunk($x, $z, $chunk);
 				foreach($render->colors($chunk) as [$dx, $y, $dz, , $layer]){
 					$state_id = $chunk->getBlockStateId($dx, $y, $dz);
@@ -114,6 +122,9 @@ final class EyeCandy extends PluginBase{
 		file_put_contents(substr($file, 0, -4) . ".blocks.json", json_encode([
 			"width" => $width,
 			"height" => $width,
+			"chunk_bits" => Chunk::COORD_BIT_SIZE,
+			"origin_chunk_x" => $chunk_x - 4,
+			"origin_chunk_z" => $chunk_z - 4,
 			"states" => (object) $states,
 			"columns" => $columns
 		], JSON_THROW_ON_ERROR)) !== false || throw new RuntimeException("Could not save block mapping for {$file}");
