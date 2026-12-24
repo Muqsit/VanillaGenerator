@@ -45,9 +45,10 @@ trait BiomeProvider{
 			[42, 15, 22, BiomeIds::SAVANNA, [BiomeIds::PLAINS, BiomeIds::DESERT, BiomeIds::RIVER, BiomeIds::SAVANNA, BiomeIds::SAVANNA_PLATEAU]],
 			[42, -17, 26, BiomeIds::SWAMPLAND, [BiomeIds::SWAMPLAND, BiomeIds::RIVER, BiomeIds::BIRCH_FOREST_HILLS, BiomeIds::BIRCH_FOREST_MUTATED, BiomeIds::BIRCH_FOREST_HILLS_MUTATED]],
 			[-295982828, -30, 10, BiomeIds::RIVER, [BiomeIds::PLAINS, BiomeIds::EXTREME_HILLS, BiomeIds::FOREST, BiomeIds::RIVER, BiomeIds::EXTREME_HILLS_PLUS_TREES_MUTATED]],
+			[41, -29, -30, BiomeIds::EXTREME_HILLS, [BiomeIds::OCEAN, BiomeIds::EXTREME_HILLS, BiomeIds::RIVER, BiomeIds::STONE_BEACH]],
 			[-295982828, -9, 23, BiomeIds::FOREST_HILLS, [BiomeIds::PLAINS, BiomeIds::FOREST, BiomeIds::RIVER, BiomeIds::FOREST_HILLS, BiomeIds::SUNFLOWER_PLAINS]]
 		] as [$seed, $chunk_x, $chunk_z, $biome, $biomes]){
-			$name = "natural, seed={$seed}, chunk=({$chunk_x}, {$chunk_z})";
+			$name = "seed={$seed}, chunk=({$chunk_x}, {$chunk_z})";
 			yield "{$name}, php" => [$seed, $chunk_x, $chunk_z, $biome, $biomes, false];
 			yield "{$name}, acc" => [$seed, $chunk_x, $chunk_z, $biome, $biomes, true];
 		}
