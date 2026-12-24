@@ -9,7 +9,6 @@ use muqsit\vanillagenerator\generator\biomegrid\utils\MapLayerPair;
 use muqsit\vanillagenerator\generator\nether\NetherGenerator;
 use muqsit\vanillagenerator\generator\overworld\OverworldGenerator;
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
-use muqsit\vanillagenerator\generator\overworld\populator\OverworldPopulator;
 use Golem\Attribute\DataProvider;
 use Golem\TestCase;
 use muqsit\vanillagenerator\generator\VanillaGenerator;
@@ -19,45 +18,18 @@ use pocketmine\world\generator\Generator;
 use pocketmine\world\SimpleChunkManager;
 use pocketmine\world\format\Chunk;
 use pocketmine\world\World;
-use ReflectionClass;
-use function array_change_key_case;
-use function array_diff;
-use function array_flip;
-use function array_keys;
 use function array_map;
 use function hash;
-use function usort;
+
+require_once __DIR__ . "/BiomeProvider.php";
 
 final class GeneratorTest extends TestCase{
+
+	use BiomeProvider;
 
 	protected function setUp() : null{
 		VanillaGenerator::init();
 		return parent::setUp();
-	}
-
-	/**
-	 * @param array<int, list<int>> $seeds
-	 * @return iterable<string, array{int, int}>
-	 */
-	public static function overworldBiomes(array $seeds = [
-		BiomeIds::SWAMPLAND => [42],
-		BiomeIds::MESA_BRYCE => [1, 0],
-		BiomeIds::ROOFED_FOREST => [2147483647, 987654321],
-		BiomeIds::DESERT => [1],
-		BiomeIds::TAIGA => [987654321],
-		BiomeIds::JUNGLE => [0],
-		BiomeIds::PLAINS => [123]
-	]) : iterable{
-		VanillaGenerator::init();
-		$names = array_flip(array_change_key_case(new ReflectionClass(BiomeIds::class)->getConstants()));
-		$biomes = array_diff(array_keys(new OverworldPopulator()->biome_populators), [BiomeIds::HELL, BiomeIds::SKY]);
-		usort($biomes, static fn($a, $b) => $names[$a] <=> $names[$b]);
-		foreach($biomes as $biome){
-			foreach([12345, ...($seeds[$biome] ?? [])] as $seed){
-				yield "{$names[$biome]}, seed={$seed}, php" => [$seed, $biome, false];
-				yield "{$names[$biome]}, seed={$seed}, acc" => [$seed, $biome, true];
-			}
-		}
 	}
 
 	#[DataProvider("overworldBiomes")]

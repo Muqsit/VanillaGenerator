@@ -4,6 +4,8 @@ on:
     push:
     pull_request:
     workflow_dispatch:
+    release:
+        types: [published]
 
 permissions:
     contents: read
@@ -198,7 +200,7 @@ jobs:
                   test "${#phars[@]}" = 1
                   test -f "${phars[0]}"
                   "$PM_PHP" -r '(new Phar($argv[1]))->extractTo($argv[2]);' "${phars[0]}" "$fixture"
-                  cp tests/*Test.php "$fixture/tests/"
+                  cp tests/*.php "$fixture/tests/"
 
             - name: Run Golem tests
               env:
@@ -219,3 +221,88 @@ jobs:
                       ${{ runner.temp }}/junit.xml
                       ${{ runner.temp }}/coverage.xml
                   if-no-files-found: warn
+
+    eye-candy:
+        needs: integration
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  persist-credentials: false
+
+            - uses: actions/checkout@v6
+              with:
+                  repository: Cosmoverse/MapRender
+                  ref: a2382f2f637c7fc06e5c56576ca36772b9dd6a15
+                  path: .ci/maprender
+                  persist-credentials: false
+
+            - uses: actions/checkout@v6
+              with:
+                  repository: SOF3/await-generator
+                  ref: 90f4dda776eaf9bcb4693599c61c42e4c584a73f
+                  path: .ci/await-generator
+                  persist-credentials: false
+
+            - name: Set up Axolotl
+              run: |
+                  curl -fsSL --retry 3 https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-8.4-latest/PHP-8.4-Linux-x86_64-PM5.tar.gz | tar -xz -C "$RUNNER_TEMP"
+                  runtime="$RUNNER_TEMP/bin/php7"
+                  printf '\nextension_dir="%s"\n' "$runtime/lib/php/extensions/$(ls "$runtime/lib/php/extensions")" >> "$runtime/bin/php.ini"
+                  printf '\npcov.enabled=0\nxdebug.mode=off\n' >> "$runtime/bin/php.ini"
+                  echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
+                  echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
+
+            - uses: actions/download-artifact@v4
+              with:
+                  name: VanillaGenerator-bundle
+                  path: ${{ runner.temp }}/dist
+
+            - name: Render biome snapshots
+              env:
+                  VG_SNAPSHOT_DIR: ${{ runner.temp }}/biome-snapshots
+                  VG_SOURCE_ROOT: ${{ github.workspace }}
+                  VG_SNAPSHOT_WORKERS: '4'
+              run: |
+                  mkdir -p "$VG_SNAPSHOT_DIR"
+                  phars=("$RUNNER_TEMP"/dist/*-x86_64-unknown-linux-musl.phar)
+                  export VG_PHAR="${phars[0]}"
+                  export PM_PHAR="$RUNNER_TEMP/PocketMine-MP.phar"
+                  curl -fsSL --retry 3 https://github.com/axolotl-pm/PocketMine-MP/releases/latest/download/PocketMine-MP.phar -o "$PM_PHAR"
+                  seq 0 $((VG_SNAPSHOT_WORKERS - 1)) | xargs -P "$VG_SNAPSHOT_WORKERS" -I{} bash .github/scripts/render-eye-candy.sh {}
+
+            - uses: actions/setup-python@v6
+              with:
+                  python-version: '3.12'
+
+            - name: Build biome SVG grid
+              run: |
+                  python -m pip install Pillow==13.0.0
+                  python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.svg"
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: VanillaGenerator-eye-candy
+                  path: |
+                      ${{ runner.temp }}/biome-snapshots/
+                      ${{ runner.temp }}/eye-candy.svg
+                  if-no-files-found: error
+
+    release-eye-candy:
+        if: github.event_name == 'release'
+        needs: eye-candy
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@v4
+              with:
+                  name: VanillaGenerator-eye-candy
+                  path: artifacts
+            - name: Attach biome grid to release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  RELEASE_TAG: ${{ github.event.release.tag_name }}
+              run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.svg --clobber
