@@ -31,7 +31,7 @@ class Cactus extends TerrainObject{
 			for($n = $source_y; $n < $source_y + $height; ++$n){
 				$vec = new Vector3($source_x, $n, $source_z);
 				$type_below = $world->getBlockAt($source_x, $n - 1, $source_z)->getTypeId();
-				if(($type_below === BlockTypeIds::SAND || $type_below === BlockTypeIds::CACTUS) && $world->getBlockAt($source_x, $n + 1, $source_z)->getTypeId() === BlockTypeIds::AIR){
+				if(($type_below === BlockTypeIds::SAND || $type_below === BlockTypeIds::RED_SAND || $type_below === BlockTypeIds::CACTUS) && $world->getBlockAt($source_x, $n + 1, $source_z)->getTypeId() === BlockTypeIds::AIR){
 					foreach(self::FACES as $face){
 						$face = $vec->getSide($face);
 						if($world->getBlockAt($face->x, $face->y, $face->z)->isSolid()){

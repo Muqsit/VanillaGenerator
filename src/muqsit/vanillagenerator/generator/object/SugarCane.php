@@ -43,6 +43,7 @@ class SugarCane extends TerrainObject{
 			if($block_id === BlockTypeIds::SUGARCANE
 				|| $block_id === BlockTypeIds::GRASS
 				|| $block_id === BlockTypeIds::SAND
+				|| $block_id === BlockTypeIds::RED_SAND
 				|| ($block instanceof Dirt && $block->getDirtType()->equals(DirtType::NORMAL))
 			){
 				$cane_block = $world->getBlockAt($source_x, $source_y + $n, $source_z);

@@ -15,7 +15,7 @@ use function in_array;
 
 class DeadBushDecorator extends Decorator{
 
-	private const SOIL_TYPES = [BlockTypeIds::SAND, BlockTypeIds::DIRT, BlockTypeIds::HARDENED_CLAY, BlockTypeIds::STAINED_CLAY];
+	private const SOIL_TYPES = [BlockTypeIds::SAND, BlockTypeIds::RED_SAND, BlockTypeIds::DIRT, BlockTypeIds::HARDENED_CLAY, BlockTypeIds::STAINED_CLAY];
 
 	public function decorate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
 		$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
