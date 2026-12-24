@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\overworld\decorator;
 
-use muqsit\vanillagenerator\generator\Decorator;
+use muqsit\vanillagenerator\generator\Populator;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
 
-class MelonDecorator extends Decorator{
+class MelonDecorator implements Populator{
 
-	public function decorate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
+	public function populate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
 		$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
 		$source_z = ($chunk_z << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
 		$sea_level = 64;
