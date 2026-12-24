@@ -6,6 +6,7 @@ namespace muqsit\vanillagenerator\generator\overworld\decorator;
 
 use muqsit\vanillagenerator\generator\Decorator;
 use muqsit\vanillagenerator\generator\noise\glowstone\PerlinOctaveGenerator;
+use pocketmine\block\Liquid;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\math\Vector3;
 use pocketmine\utils\Random;
@@ -24,8 +25,8 @@ class SurfaceCaveDecorator extends Decorator{
 
 		$start_cx = $random->nextBoundedInt(16);
 		$start_cz = $random->nextBoundedInt(16);
-		$start_y = $chunk->getHeightMap($start_cx, $start_cz);
-		if($start_y > 128){
+		$start_y = $chunk->getHighestBlockAt($start_cx, $start_cz) + 1;
+		if($start_y > 128 || $world->getBlockAt($cx + $start_cx, $start_y - 1, $cz + $start_cz) instanceof Liquid){
 			return;
 		}
 
@@ -46,32 +47,48 @@ class SurfaceCaveDecorator extends Decorator{
 			$delta_y = -abs((int) floor($noise[$i] * $length));
 			$delta_x = (int) floor((float) $length * cos(deg2rad($yaw)));
 			$delta_z = (int) floor((float) $length * sin(deg2rad($yaw)));
-			$current_node = new Vector3($delta_x, $delta_y, $delta_z);
-			$node[] = $current_node->floor();
+			$current_node = $current_node->add($delta_x, $delta_y, $delta_z);
+			$nodes[] = $current_node;
 		}
 		foreach($nodes as $node){
 			if($node->y < 4){
 				continue;
 			}
 
-			$this->caveAroundRay($world, $node, $random);
+			if(!$this->caveAroundRay($world, $node, $random, $chunk_x, $chunk_z)){
+				break;
+			}
 		}
 	}
 
-	private function caveAroundRay(ChunkManager $world, Vector3 $block, Random $random) : void{
+	private function caveAroundRay(ChunkManager $world, Vector3 $block, Random $random, int $chunk_x, int $chunk_z) : bool{
 		$radius = $random->nextBoundedInt(2) + 2;
 		$block_x = $block->x;
 		$block_y = $block->y;
 		$block_z = $block->z;
+		if((($block_x - $radius + 1) >> Chunk::COORD_BIT_SIZE) < $chunk_x - 1 ||
+			(($block_x + $radius - 1) >> Chunk::COORD_BIT_SIZE) > $chunk_x + 1 ||
+			(($block_z - $radius + 1) >> Chunk::COORD_BIT_SIZE) < $chunk_z - 1 ||
+			(($block_z + $radius - 1) >> Chunk::COORD_BIT_SIZE) > $chunk_z + 1){
+			return false;
+		}
+		$blocks = [];
 		for($x = $block_x - $radius; $x <= $block_x + $radius; ++$x){
 			for($y = $block_y - $radius; $y <= $block_y + $radius; ++$y){
 				for($z = $block_z - $radius; $z <= $block_z + $radius; ++$z){
 					$distance_squared = ($block_x - $x) * ($block_x - $x) + ($block_y - $y) * ($block_y - $y) + ($block_z - $z) * ($block_z - $z);
 					if($distance_squared < $radius * $radius){
-						$world->setBlockAt($x, $y, $z, VanillaBlocks::AIR());
+						if($world->getBlockAt($x, $y, $z) instanceof Liquid){
+							return false;
+						}
+						$blocks[] = [$x, $y, $z];
 					}
 				}
 			}
 		}
+		foreach($blocks as [$x, $y, $z]){
+			$world->setBlockAt($x, $y, $z, VanillaBlocks::AIR());
+		}
+		return true;
 	}
 }
