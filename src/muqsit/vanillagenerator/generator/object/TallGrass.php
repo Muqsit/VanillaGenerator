@@ -7,8 +7,11 @@ namespace muqsit\vanillagenerator\generator\object;
 use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\Leaves;
+use pocketmine\block\RuntimeBlockStateRegistry;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
+use pocketmine\world\format\Chunk;
+use function min;
 
 class TallGrass extends TerrainObject{
 
@@ -17,13 +20,18 @@ class TallGrass extends TerrainObject{
 	){}
 
 	public function generate(ChunkManager $world, Random $random, int $source_x, int $source_y, int $source_z) : bool{
-		do{
-			$this_block = $world->getBlockAt($source_x, $source_y, $source_z);
-			--$source_y;
-		}while(($this_block->getTypeId() === BlockTypeIds::AIR || $this_block instanceof Leaves) && $source_y > 0);
-		++$source_y;
-		$succeeded = false;
+		$chunk = $world->getChunk($source_x >> Chunk::COORD_BIT_SIZE, $source_z >> Chunk::COORD_BIT_SIZE);
+		$chunk_block_x = $source_x & Chunk::COORD_MASK;
+		$chunk_block_z = $source_z & Chunk::COORD_MASK;
 		$height = $world->getMaxY();
+		$source_y = min($source_y, $height - 1);
+		$states = RuntimeBlockStateRegistry::getInstance()->getAllKnownStates();
+		while($source_y > 1
+			&& (($state = $chunk?->getBlockStateId($chunk_block_x, $source_y, $chunk_block_z) ?? Block::EMPTY_STATE_ID) === Block::EMPTY_STATE_ID
+				|| $states[$state] instanceof Leaves)){
+			--$source_y;
+		}
+		$succeeded = false;
 		for($i = 0; $i < 128; ++$i){
 			$x = $source_x + $random->nextBoundedInt(8) - $random->nextBoundedInt(8);
 			$z = $source_z + $random->nextBoundedInt(8) - $random->nextBoundedInt(8);

@@ -77,8 +77,8 @@ class SwampTree extends CocoaTree{
 		$chunk = $world->getChunk($source_x >> Chunk::COORD_BIT_SIZE, $source_z >> Chunk::COORD_BIT_SIZE);
 		$chunk_block_x = $source_x & Chunk::COORD_MASK;
 		$chunk_block_z = $source_z & Chunk::COORD_MASK;
-		$block_state_registry = RuntimeBlockStateRegistry::getInstance();
-		while($block_state_registry->fromStateId($chunk->getBlockStateId($chunk_block_x, $source_y, $chunk_block_z))->getTypeId() === BlockTypeIds::WATER){
+		$states = RuntimeBlockStateRegistry::getInstance()->getAllKnownStates();
+		while($states[$chunk->getBlockStateId($chunk_block_x, $source_y, $chunk_block_z)]->getTypeId() === BlockTypeIds::WATER){
 			--$source_y;
 		}
 
@@ -108,11 +108,11 @@ class SwampTree extends CocoaTree{
 		// generate the trunk
 		for($y = 0; $y < $this->height; ++$y){
 			if($source_y + $y < $world_height){
-				$material = $block_state_registry->fromStateId($chunk->getBlockStateId($chunk_block_x, $source_y + $y, $chunk_block_z));
+				$state = $chunk->getBlockStateId($chunk_block_x, $source_y + $y, $chunk_block_z);
 				if(
-					$material->getTypeId() === BlockTypeIds::AIR ||
-					$material->getTypeId() === BlockTypeIds::WATER ||
-					$material instanceof Leaves
+					$state === Block::EMPTY_STATE_ID ||
+					$states[$state]->getTypeId() === BlockTypeIds::WATER ||
+					$states[$state] instanceof Leaves
 				){
 					$this->transaction->addBlockAt($source_x, $source_y + $y, $source_z, $this->log_type);
 				}

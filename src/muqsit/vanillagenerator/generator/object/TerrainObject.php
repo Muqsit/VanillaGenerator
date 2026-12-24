@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\object;
 
+use pocketmine\block\Block;
 use pocketmine\block\Flowable;
 use pocketmine\block\RuntimeBlockStateRegistry;
-use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
@@ -28,12 +28,11 @@ abstract class TerrainObject{
 	 * @return bool whether a block was removed; false if none was present
 	 */
 	public static function killWeakBlocksAbove(ChunkManager $world, int $x, int $y, int $z) : bool{
-		static $air = VanillaBlocks::AIR()->getStateId();
-		static $flowable = array_fill_keys(array_keys(array_filter(RuntimeBlockStateRegistry::getInstance()->getAllKnownStates(), static fn($b) => $b instanceof Flowable && $b->getStateId() !== $air)), true);
+		static $flowable = array_fill_keys(array_keys(array_filter(RuntimeBlockStateRegistry::getInstance()->getAllKnownStates(), static fn($b) => $b instanceof Flowable && $b->getStateId() !== Block::EMPTY_STATE_ID)), true);
 		$cur = $y + 1;
 		$chunk = $world->getChunk($x >> Chunk::COORD_BIT_SIZE, $z >> Chunk::COORD_BIT_SIZE);
 		while($cur < World::Y_MAX && isset($flowable[$chunk->getBlockStateId($x & Chunk::COORD_MASK, $cur, $z & Chunk::COORD_MASK)])){
-			$chunk->setBlockStateId($x & Chunk::COORD_MASK, $cur, $z & Chunk::COORD_MASK, $air);
+			$chunk->setBlockStateId($x & Chunk::COORD_MASK, $cur, $z & Chunk::COORD_MASK, Block::EMPTY_STATE_ID);
 			++$cur;
 		}
 		return $cur > $y + 1;

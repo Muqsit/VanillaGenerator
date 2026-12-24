@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\nether\decorator;
 
 use muqsit\vanillagenerator\generator\Decorator;
+use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\math\Facing;
@@ -26,21 +27,24 @@ class GlowstoneDecorator extends Decorator{
 
 		$height = $world->getMaxY();
 		$source_y_margin = 8 * ($height >> 7);
+		$glowstone = VanillaBlocks::GLOWSTONE()->getStateId();
+		$netherrack = VanillaBlocks::NETHERRACK()->getStateId();
 
 		for($i = 0; $i < $amount; ++$i){
-			$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
-			$source_z = ($chunk_z << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
+			$x = $random->nextBoundedInt(16);
+			$z = $random->nextBoundedInt(16);
 			$source_y = 4 + $random->nextBoundedInt($height - $source_y_margin);
 
-			$block = $world->getBlockAt($source_x, $source_y, $source_z);
 			if(
-				$block->getTypeId() !== BlockTypeIds::AIR ||
-				$world->getBlockAt($source_x, $source_y + 1, $source_z)->getTypeId() !== BlockTypeIds::NETHERRACK
+				$chunk->getBlockStateId($x, $source_y, $z) !== Block::EMPTY_STATE_ID ||
+				$chunk->getBlockStateId($x, $source_y + 1, $z) !== $netherrack
 			){
 				continue;
 			}
 
-			$world->setBlockAt($source_x, $source_y, $source_z, VanillaBlocks::GLOWSTONE());
+			$chunk->setBlockStateId($x, $source_y, $z, $glowstone);
+			$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $x;
+			$source_z = ($chunk_z << Chunk::COORD_BIT_SIZE) + $z;
 
 			for($j = 0; $j < 1500; ++$j){
 				$x = $source_x + $random->nextBoundedInt(8) - $random->nextBoundedInt(8);

@@ -7,6 +7,7 @@ namespace muqsit\vanillagenerator\generator\overworld\decorator;
 use muqsit\vanillagenerator\generator\Decorator;
 use muqsit\vanillagenerator\generator\object\BlockPatch;
 use pocketmine\block\Block;
+use pocketmine\block\RuntimeBlockStateRegistry;
 use pocketmine\block\Water;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
@@ -45,18 +46,18 @@ class UnderwaterDecorator extends Decorator{
 	}
 
 	public function decorate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
-		$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
-		$source_z = ($chunk_z << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
-		$source_y = $chunk->getHighestBlockAt($source_x & Chunk::COORD_MASK, $source_z & Chunk::COORD_MASK) - 1;
+		$x = $random->nextBoundedInt(16);
+		$z = $random->nextBoundedInt(16);
+		$source_y = $chunk->getHighestBlockAt($x, $z) - 1;
+		$states = RuntimeBlockStateRegistry::getInstance()->getAllKnownStates();
 		while(
 			$source_y > 1 &&
-			$world->getBlockAt($source_x, $source_y - 1, $source_z) instanceof Water
+			$states[$chunk->getBlockStateId($x, $source_y - 1, $z)] instanceof Water
 		){
 			--$source_y;
 		}
-		$material = $world->getBlockAt($source_x, $source_y, $source_z);
-		if($material instanceof Water){
-			(new BlockPatch($this->type, $this->horiz_radius, $this->vert_radius, ...$this->overridables))->generate($world, $random, $source_x, $source_y, $source_z);
+		if($states[$chunk->getBlockStateId($x, $source_y, $z)] instanceof Water){
+			(new BlockPatch($this->type, $this->horiz_radius, $this->vert_radius, ...$this->overridables))->generate($world, $random, ($chunk_x << Chunk::COORD_BIT_SIZE) + $x, $source_y, ($chunk_z << Chunk::COORD_BIT_SIZE) + $z);
 		}
 	}
 }

@@ -66,7 +66,6 @@ class GroundGenerator{
 		$surface_height = max((int) ($surface_noise / 3.0 + 3.0 + $random->nextFloat() * 0.25), 1);
 		$deep = -1;
 
-		static $air = VanillaBlocks::AIR()->getStateId();
 		static $stone = VanillaBlocks::STONE()->getStateId();
 		static $sandstone = VanillaBlocks::SANDSTONE()->getStateId();
 		static $gravel = VanillaBlocks::GRAVEL()->getStateId();
@@ -93,7 +92,7 @@ class GroundGenerator{
 				$chunk->setBlockStateId($block_x, $y, $block_z, $bedrock);
 			}else{
 				$mat_state = $chunk->getBlockStateId($block_x, $y, $block_z);
-				if($mat_state === $air){
+				if($mat_state === Block::EMPTY_STATE_ID){
 					$deep = -1;
 				}elseif($mat_state === $stone){
 					if($deep === -1){
@@ -107,7 +106,7 @@ class GroundGenerator{
 						if($y >= $sea_level - 2){
 							$chunk->setBlockStateId($block_x, $y, $block_z, $top_mat);
 						}elseif($y < $sea_level - 8 - $surface_height){
-							$top_mat = $air;
+							$top_mat = Block::EMPTY_STATE_ID;
 							$ground_mat = $stone;
 							$ground_mat_id = BlockTypeIds::STONE;
 							$chunk->setBlockStateId($block_x, $y, $block_z, $gravel);

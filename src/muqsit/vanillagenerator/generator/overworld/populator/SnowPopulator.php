@@ -6,6 +6,7 @@ namespace muqsit\vanillagenerator\generator\overworld\populator;
 
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeClimateManager;
 use muqsit\vanillagenerator\generator\Populator;
+use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\RuntimeBlockStateRegistry;
 use pocketmine\block\VanillaBlocks;
@@ -19,12 +20,11 @@ class SnowPopulator implements Populator{
 		$source_x = $chunk_x << Chunk::COORD_BIT_SIZE;
 		$source_z = $chunk_z << Chunk::COORD_BIT_SIZE;
 
-		$block_state_registry = RuntimeBlockStateRegistry::getInstance();
-		$air = VanillaBlocks::AIR()->getStateId();
 		$grass = VanillaBlocks::GRASS()->getStateId();
 		$snow_layer = VanillaBlocks::SNOW_LAYER()->getStateId();
 
 		$world_height = $world->getMaxY();
+		$states = RuntimeBlockStateRegistry::getInstance()->getAllKnownStates();
 
 		for($x = 0; $x < 16; ++$x){
 			for($z = 0; $z < 16; ++$z){
@@ -32,7 +32,7 @@ class SnowPopulator implements Populator{
 				if($highest_y > 0 && $highest_y < $world_height - 1){
 					$y = $highest_y;
 					if(BiomeClimateManager::isSnowy($chunk->getBiomeId($x, 0, $z), $source_x + $x, $y, $source_z + $z)){
-						switch($block_state_registry->fromStateId($chunk->getBlockStateId($x, $y, $z))->getTypeId()){
+						switch($states[$chunk->getBlockStateId($x, $y, $z)]->getTypeId()){
 							case BlockTypeIds::WATER:
 							case BlockTypeIds::SNOW:
 							case BlockTypeIds::SNOW_LAYER:
@@ -47,12 +47,12 @@ class SnowPopulator implements Populator{
 								break;
 							case BlockTypeIds::DIRT:
 								$chunk->setBlockStateId($x, $y, $z, $grass);
-								if($chunk->getBlockStateId($x, $y + 1, $z) === $air){
+								if($chunk->getBlockStateId($x, $y + 1, $z) === Block::EMPTY_STATE_ID){
 									$chunk->setBlockStateId($x, $y + 1, $z, $snow_layer);
 								}
 								break;
 							default:
-								if($chunk->getBlockStateId($x, $y + 1, $z) === $air){
+								if($chunk->getBlockStateId($x, $y + 1, $z) === Block::EMPTY_STATE_ID){
 									$chunk->setBlockStateId($x, $y + 1, $z, $snow_layer);
 								}
 								break;

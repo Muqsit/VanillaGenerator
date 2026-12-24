@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\ground;
 
 use muqsit\vanillagenerator\generator\noise\glowstone\SimplexOctaveGenerator;
+use pocketmine\block\Block;
 use pocketmine\block\utils\DirtType;
 use pocketmine\block\utils\DyeColor;
 use pocketmine\block\VanillaBlocks;
@@ -81,7 +82,6 @@ class MesaGroundGenerator extends GroundGenerator{
 		$deep = -1;
 		$ground_set = false;
 
-		static $air = VanillaBlocks::AIR()->getStateId();
 		static $stone = VanillaBlocks::STONE()->getStateId();
 		static $bedrock = VanillaBlocks::BEDROCK()->getStateId();
 		static $grass = VanillaBlocks::GRASS()->getStateId();
@@ -103,13 +103,13 @@ class MesaGroundGenerator extends GroundGenerator{
 
 		for($y = 255; $y >= 0; --$y){
 			$mat_id = $chunk->getBlockStateId($x, $y, $z);
-			if($y < (int) $bryce_canyon_height && $mat_id === $air){
+			if($y < (int) $bryce_canyon_height && $mat_id === Block::EMPTY_STATE_ID){
 				$chunk->setBlockStateId($x, $y, $z, $stone);
 				$mat_id = $stone;
 			}
 			if($y <= $random->nextBoundedInt(5)){
 				$chunk->setBlockStateId($x, $y, $z, $bedrock);
-			}elseif($mat_id === $air){
+			}elseif($mat_id === Block::EMPTY_STATE_ID){
 				$deep = -1;
 			}elseif($mat_id === $stone){
 				if($deep === -1){

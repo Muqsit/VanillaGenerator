@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator\generator\overworld\decorator;
 
 use muqsit\vanillagenerator\generator\Decorator;
+use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\block\Water;
@@ -12,14 +13,17 @@ use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
 use pocketmine\world\World;
+use function min;
 
 class WaterLilyDecorator extends Decorator{
 
 	public function decorate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
 		$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
 		$source_z = ($chunk_z << Chunk::COORD_BIT_SIZE) + $random->nextBoundedInt(16);
-		$source_y = $random->nextBoundedInt($chunk->getHighestBlockAt($source_x & Chunk::COORD_MASK, $source_z & Chunk::COORD_MASK) << 1);
-		while($world->getBlockAt($source_x, $source_y - 1, $source_z)->getTypeId() === BlockTypeIds::AIR && $source_y > 0){
+		$chunk_block_x = $source_x & Chunk::COORD_MASK;
+		$chunk_block_z = $source_z & Chunk::COORD_MASK;
+		$source_y = min($random->nextBoundedInt($chunk->getHighestBlockAt($chunk_block_x, $chunk_block_z) << 1), $world->getMaxY());
+		while($source_y > 0 && $chunk->getBlockStateId($chunk_block_x, $source_y - 1, $chunk_block_z) === Block::EMPTY_STATE_ID){
 			--$source_y;
 		}
 

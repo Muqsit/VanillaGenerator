@@ -12,6 +12,7 @@ use muqsit\vanillagenerator\generator\utils\NetherWorldOctaves;
 use muqsit\vanillagenerator\generator\utils\preset\SimpleGeneratorPreset;
 use muqsit\vanillagenerator\generator\VanillaBiomeGrid;
 use muqsit\vanillagenerator\generator\VanillaGenerator;
+use pocketmine\block\Block;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
@@ -264,7 +265,6 @@ class NetherGenerator extends VanillaGenerator{
 		$world_height_m1 = $world_height - 1;
 
 		$block_bedrock = VanillaBlocks::BEDROCK()->getStateId();
-		$block_air = VanillaBlocks::AIR()->getStateId();
 		$block_nether_rack = VanillaBlocks::NETHERRACK()->getStateId();
 		$block_gravel = VanillaBlocks::GRAVEL()->getStateId();
 		$block_soul_sand = VanillaBlocks::SOUL_SAND()->getStateId();
@@ -283,12 +283,12 @@ class NetherGenerator extends VanillaGenerator{
 				continue;
 			}
 			$mat = $chunk->getBlockStateId($chunk_block_x, $y, $chunk_block_z);
-			if($mat === $block_air){
+			if($mat === Block::EMPTY_STATE_ID){
 				$deep = -1;
 			}elseif($mat === $block_nether_rack){
 				if($deep === -1){
 					if($surface_height <= 0){
-						$top_mat = $block_air;
+						$top_mat = Block::EMPTY_STATE_ID;
 						$ground_mat = $block_nether_rack;
 					}elseif($y >= 60 && $y <= 65){
 						$top_mat = $block_nether_rack;
