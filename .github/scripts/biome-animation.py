@@ -6,9 +6,17 @@ from sys import argv
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 source, output = map(Path, argv[1:])
-files = sorted(source.glob("*--12345.png"))
-images = [Image.open(file).convert("RGB") for file in files]
-labels = [f"{name.replace('_', ' ').title()} ({biome_id})" for name, biome_id, _ in (file.stem.split("--") for file in files)]
+images, labels = [], []
+seen = set()
+for file in sorted(source.glob("*--12345.png")):
+    image = Image.open(file).convert("RGB")
+    key = image.size, image.tobytes()
+    if key in seen:
+        continue
+    seen.add(key)
+    name, biome_id, _ = file.stem.split("--")
+    images.append(image)
+    labels.append(f"{name.replace('_', ' ').title()} ({biome_id})")
 
 distances = {}
 for i, j in combinations(range(len(images)), 2):
