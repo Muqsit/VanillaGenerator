@@ -30,7 +30,7 @@ use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
 use ReflectionClass;
-use function array_key_exists;
+use function array_diff;
 
 class OverworldPopulator implements Populator{
 
@@ -73,13 +73,14 @@ class OverworldPopulator implements Populator{
 
 	public function populate(ChunkManager $world, Random $random, int $chunk_x, int $chunk_z, Chunk $chunk) : void{
 		$biome = $chunk->getBiomeId(8, 8, 8);
-		if(array_key_exists($biome, $this->biome_populators)){
+		if(isset($this->biome_populators[$biome])){
 			$this->biome_populators[$biome]->populate($world, $random, $chunk_x, $chunk_z, $chunk);
 		}
 	}
 
 	private function registerBiomePopulator(BiomePopulator $populator) : void{
-		$biomes = $populator->getBiomes() ?? new ReflectionClass(BiomeIds::class)->getConstants();
+		static $default_biomes = array_diff(new ReflectionClass(BiomeIds::class)->getConstants(), [BiomeIds::HELL, BiomeIds::END]);
+		$biomes = $populator->getBiomes() ?? $default_biomes;
 		foreach($biomes as $biome){
 			$this->biome_populators[$biome] = $populator;
 		}

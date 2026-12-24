@@ -95,7 +95,7 @@ final class BiomeClimateManager{
 		self::register(new BiomeClimate(1.1, 0.0, false), BiomeIds::SAVANNA_MUTATED);
 		self::register(new BiomeClimate(1.0, 0.0, false), BiomeIds::SAVANNA_PLATEAU);
 		self::register(new BiomeClimate(0.5, 0.0, false), BiomeIds::SAVANNA_PLATEAU_MUTATED);
-		self::register(new BiomeClimate(0.5, 0.5, false), BiomeIds::SKY);
+		self::register(new BiomeClimate(0.5, 0.5, false), BiomeIds::END);
 	}
 
 	public static function register(BiomeClimate $climate, int ...$biome_ids) : void{

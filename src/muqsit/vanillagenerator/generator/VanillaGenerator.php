@@ -40,11 +40,13 @@ use muqsit\vanillagenerator\generator\overworld\populator\biome\TaigaPopulator;
 use muqsit\vanillagenerator\generator\overworld\WorldType;
 use muqsit\vanillagenerator\generator\utils\preset\GeneratorPreset;
 use muqsit\vanillagenerator\generator\utils\WorldOctaves;
+use muqsit\vanillagenerator\NoiseAccelerator;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
 use pocketmine\world\generator\Generator;
 use pocketmine\world\World;
 use PrefixedLogger;
+use RuntimeException;
 
 /**
  * @template T of WorldOctaves
@@ -100,6 +102,7 @@ abstract class VanillaGenerator extends Generator{
 	private(set) array $populators = [];
 
 	private MapLayerPair $biome_grid;
+	protected(set) ?NoiseAccelerator $noise_accelerator = null;
 
 	public function __construct(int $seed, int $environment, ?string $world_type, GeneratorPreset $preset, ?MapLayerPair $biome_grid = null){
 		parent::__construct($seed, $preset->toString());
@@ -155,6 +158,24 @@ abstract class VanillaGenerator extends Generator{
 	 */
 	final protected function getWorldOctaves() : WorldOctaves{
 		return $this->octave_cache ??= $this->createWorldOctaves();
+	}
+
+	/** @return array{list<float>, list<float>, list<float>} */
+	protected function sampleDensityNoise(int $x, int $z) : array{
+		$octaves = $this->getWorldOctaves();
+		if(NoiseAccelerator::$endpoint !== null){
+			try{
+				return ($this->noise_accelerator ??= new NoiseAccelerator($octaves->roughness, $octaves->roughness_2, $octaves->detail))->sample($x, $z);
+			}catch(RuntimeException $e){
+				self::logger()->warning("Noise accelerator failed, falling back to native implementation: {$e->getMessage()}");
+				$this->noise_accelerator = null;
+			}
+		}
+		return [
+			$octaves->roughness->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0),
+			$octaves->roughness_2->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0),
+			$octaves->detail->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0)
+		];
 	}
 
 	public function populateChunk(ChunkManager $world, int $chunk_x, int $chunk_z) : void{

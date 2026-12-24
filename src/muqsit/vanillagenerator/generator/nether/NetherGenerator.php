@@ -195,9 +195,7 @@ class NetherGenerator extends VanillaGenerator{
 	private function generateTerrainDensity(int $x, int $z) : array{
 		$octaves = $this->getWorldOctaves();
 		$height_noise = $octaves->height->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
-		$roughness_noise = $octaves->roughness->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
-		$roughness_noise_2 = $octaves->roughness_2->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
-		$detail_noise = $octaves->detail->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
+		[$roughness_noise, $roughness_noise_2, $detail_noise] = $this->sampleDensityNoise($x, $z);
 
 		$k_max = $octaves->detail->size_y;
 

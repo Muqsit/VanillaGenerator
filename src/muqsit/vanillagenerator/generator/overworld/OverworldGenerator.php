@@ -27,7 +27,6 @@ use muqsit\vanillagenerator\generator\utils\WorldOctaves;
 use muqsit\vanillagenerator\generator\VanillaBiomeGrid;
 use muqsit\vanillagenerator\generator\VanillaGenerator;
 use muqsit\vanillagenerator\BufferedRandom;
-use muqsit\vanillagenerator\NoiseAccelerator;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
@@ -119,7 +118,6 @@ class OverworldGenerator extends VanillaGenerator{
 
 	private GroundGenerator $ground_gen;
 	private string $type = WorldType::NORMAL;
-	private(set) ?NoiseAccelerator $noise_accelerator = null;
 
 	public function __construct(int $seed, string $preset_string, ?MapLayerPair $biome_grid = null){
 		$preset = SimpleGeneratorPreset::parse($preset_string);
@@ -305,23 +303,7 @@ class OverworldGenerator extends VanillaGenerator{
 
 		$octaves = $this->getWorldOctaves();
 		$height_noise = $octaves->height->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
-		$use_accel = NoiseAccelerator::$endpoint !== null;
-		if($use_accel){
-			try{
-				$client = $this->noise_accelerator ??= new NoiseAccelerator($octaves->roughness, $octaves->roughness_2, $octaves->detail);
-				[$roughness_noise, $roughness_noise_2, $detail_noise] = $client->sample($x, $z);
-			}catch(RuntimeException $e){
-				VanillaGenerator::logger()->warning("Noise accelerator failed, falling back to native implementation: {$e->getMessage()}");
-				$this->noise_accelerator = null;
-				$use_accel = false;
-			}
-		}
-		if(!$use_accel){
-			$roughness_noise = $octaves->roughness->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
-			$roughness_noise_2 = $octaves->roughness_2->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
-			$detail_noise = $octaves->detail->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
-		}
-		assert(isset($roughness_noise, $roughness_noise_2, $detail_noise));
+		[$roughness_noise, $roughness_noise_2, $detail_noise] = $this->sampleDensityNoise($x, $z);
 
 		$index = 0;
 		$index_height = 0;

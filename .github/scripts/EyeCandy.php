@@ -35,7 +35,6 @@ use function imagepng;
 require_once getenv("VG_SOURCE_ROOT") . "/tests/BiomeProvider.php";
 
 final class EyeCandy extends PluginBase{
-
 	use BiomeProvider;
 
 	protected function onEnable() : void{

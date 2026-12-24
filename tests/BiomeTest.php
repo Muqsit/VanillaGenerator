@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace vanillagenerator\test;
 
+use Closure;
 use muqsit\vanillagenerator\generator\biomegrid\ConstantBiomeMapLayer;
 use muqsit\vanillagenerator\generator\biomegrid\utils\MapLayerPair;
 use muqsit\vanillagenerator\generator\nether\NetherGenerator;
 use muqsit\vanillagenerator\generator\overworld\OverworldGenerator;
-use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 use Golem\Attribute\DataProvider;
 use Golem\TestCase;
 use muqsit\vanillagenerator\generator\VanillaGenerator;
@@ -23,8 +23,7 @@ use function hash;
 
 require_once __DIR__ . "/BiomeProvider.php";
 
-final class GeneratorTest extends TestCase{
-
+final class BiomeTest extends TestCase{
 	use BiomeProvider;
 
 	protected function setUp() : null{
@@ -33,15 +32,30 @@ final class GeneratorTest extends TestCase{
 	}
 
 	#[DataProvider("overworldBiomes")]
-	public function testOverworldBiome(int $seed, int $biome, bool $accelerated) : void{
+	public function testOverworld(int $seed, int $biome, bool $accelerated) : void{
+		$this->testBiomes($seed, $biome, $accelerated, World::Y_MIN, fn($seed, $biome) => new OverworldGenerator($seed, "", MapLayerPair::sameResolution(new ConstantBiomeMapLayer($seed, $biome))));
+	}
+
+	#[DataProvider("netherBiomes")]
+	public function testNether(int $seed, int $biome, bool $accelerated) : void{
+		$this->testBiomes($seed, $biome, $accelerated, 0, fn($seed, $biome) => new NetherGenerator($seed, ""));
+	}
+
+	/**
+	 * @param int $seed
+	 * @param int $biome
+	 * @param bool $accelerated
+	 * @param int $min_y
+	 * @param Closure(int, int) : VanillaGenerator $generator_builder
+	 */
+	private function testBiomes(int $seed, int $biome, bool $accelerated, int $min_y, Closure $generator_builder) : void{
 		static $native_hashes = [];
 
-		$layer = new ConstantBiomeMapLayer($seed, $biome);
-		$generator = new OverworldGenerator($seed, "", new MapLayerPair($layer, $layer));
+		$generator = $generator_builder($seed, $biome);
 		$endpoint = NoiseAccelerator::$endpoint;
 		NoiseAccelerator::$endpoint = $accelerated ? $endpoint : null;
 		try{
-			$hash = $this->generateAndPopulate($generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), $biome);
+			$hash = $this->generateAndPopulate($generator, new SimpleChunkManager($min_y, $generator->getMaxY()), $biome);
 		}finally{
 			NoiseAccelerator::$endpoint = $endpoint;
 		}
@@ -54,11 +68,6 @@ final class GeneratorTest extends TestCase{
 			$this->assertNull($generator->noise_accelerator);
 			$native_hashes[$biome][$seed] = $hash;
 		}
-	}
-
-	public function testNetherBiome(int $seed = 12345) : void{
-		$generator = new NetherGenerator($seed, "");
-		$this->generateAndPopulate($generator, new SimpleChunkManager(0, $generator->getMaxY()), BiomeIds::HELL);
 	}
 
 	/** @return list<string> */

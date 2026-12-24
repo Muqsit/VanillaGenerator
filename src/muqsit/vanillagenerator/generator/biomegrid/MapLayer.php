@@ -22,7 +22,7 @@ abstract class MapLayer{
 		}
 
 		if($environment === Environment::THE_END){
-			return new MapLayerPair(new ConstantBiomeMapLayer($seed, BiomeIds::SKY), null);
+			return new MapLayerPair(new ConstantBiomeMapLayer($seed, BiomeIds::END), null);
 		}
 
 
