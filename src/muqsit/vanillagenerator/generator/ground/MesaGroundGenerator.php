@@ -66,11 +66,9 @@ class MesaGroundGenerator extends GroundGenerator{
 		$colored = cos($surface_noise / 3.0 * M_PI) <= 0;
 		$bryce_canyon_height = 0.0;
 		if($this->type === self::BRYCE){
-			$noise_x = ($x & 0xFFFFFFF0) + ($z & 0xF);
-			$noise_z = ($z & 0xFFFFFFF0) + ($x & 0xF);
-			$noise_canyon_height = min(abs($surface_noise), $this->canyon_height_noise->noise($noise_x, $noise_z, 0, 0.5, 2.0, false));
+			$noise_canyon_height = min(abs($surface_noise), $this->canyon_height_noise->noise($x, $z, 0, 0.5, 2.0, false));
 			if($noise_canyon_height > 0){
-				$heightScale = abs($this->canyon_scale_noise->noise($noise_x, $noise_z, 0, 0.5, 2.0, false));
+				$heightScale = abs($this->canyon_scale_noise->noise($x, $z, 0, 0.5, 2.0, false));
 				$bryce_canyon_height = ($noise_canyon_height ** 2) * 2.5;
 				$max_height = ceil(50 * $heightScale) + 14;
 				if($bryce_canyon_height > $max_height){

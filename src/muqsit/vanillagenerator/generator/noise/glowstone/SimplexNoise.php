@@ -105,18 +105,7 @@ class SimplexNoise extends PerlinNoise{
 	}
 
 	public function noise3d(float $xin, float $yin = 0.0, float $zin = 0.0) : float{
-		if($yin === 0.0){
-			return parent::noise3d($xin, $yin, $zin);
-		}
-
-		$xin += $this->offset_x;
-		$yin += $this->offset_y;
-		if($xin === 0.0){
-			return $this->simplex2D($xin, $yin);
-		}
-
-		$zin += $this->offset_z;
-		return $this->simplex3D($xin, $yin, $zin);
+		return $this->simplex3D($xin + $this->offset_x, $yin + $this->offset_y, $zin + $this->offset_z);
 	}
 
 	private function simplex2D(float $xin, float $yin) : float{
