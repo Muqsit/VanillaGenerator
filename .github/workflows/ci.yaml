@@ -12,10 +12,11 @@ permissions:
 
 jobs:
     rust-linux:
-        name: Build accelerator (x86_64-unknown-linux-musl)
+        name: Rust (Linux x64)
         runs-on: ubuntu-24.04
         env:
-            TARGET: x86_64-unknown-linux-musl
+            TARGETS: x86_64-unknown-linux-musl
+            ARTIFACT_NAME: rust-x86_64-unknown-linux-musl
         steps: &rust-steps
             - uses: actions/checkout@v4
             - name: Install musl toolchain
@@ -24,60 +25,48 @@ jobs:
             - name: Compile Rust
               shell: bash
               run: |
-                  rustup target add "$TARGET"
-                  cargo build --release --locked --manifest-path noise_accelerator/Cargo.toml --target "$TARGET"
-            - name: Stage executable
-              shell: bash
-              run: |
-                  extension=''
-                  if [[ "$TARGET" == *windows* ]]; then extension='.exe'; fi
-                  source="noise_accelerator/target/$TARGET/release/noise-accelerator$extension"
-                  test -f "$source"
                   mkdir -p binaries
-                  cp "$source" "binaries/noise-accelerator-$TARGET$extension"
+                  for target in $TARGETS; do
+                      rustup target add "$target"
+                      cargo build --release --locked --manifest-path noise_accelerator/Cargo.toml --target "$target"
+                      extension=''
+                      if [[ "$target" == *windows* ]]; then extension='.exe'; fi
+                      cp "noise_accelerator/target/$target/release/noise-accelerator$extension" "binaries/noise-accelerator-$target$extension"
+                  done
             - uses: actions/upload-artifact@v4
               with:
-                  name: rust-${{ env.TARGET }}
+                  name: ${{ env.ARTIFACT_NAME }}
                   path: binaries/
                   if-no-files-found: error
 
     rust:
-        name: Build accelerator (${{ matrix.target }})
+        name: Rust (${{ matrix.platform }})
         strategy:
             fail-fast: false
             matrix:
                 include:
                     - target: aarch64-unknown-linux-musl
+                      platform: Linux ARM64
                       runner: ubuntu-24.04-arm
                     - target: x86_64-pc-windows-msvc
+                      platform: Windows x64
                       runner: windows-2022
         runs-on: ${{ matrix.runner }}
         env:
-            TARGET: ${{ matrix.target }}
+            TARGETS: ${{ matrix.target }}
+            ARTIFACT_NAME: rust-${{ matrix.target }}
         steps: *rust-steps
 
     rust-macos:
-        name: Build accelerator (macOS)
+        name: Rust (macOS)
         runs-on: macos-15-intel
-        steps:
-            - uses: actions/checkout@v4
-            - name: Compile Rust
-              shell: bash
-              run: |
-                  mkdir -p binaries
-                  for target in x86_64-apple-darwin aarch64-apple-darwin; do
-                    rustup target add "$target"
-                    cargo build --release --locked --manifest-path noise_accelerator/Cargo.toml --target "$target"
-                    cp "noise_accelerator/target/$target/release/noise-accelerator" "binaries/noise-accelerator-$target"
-                  done
-            - uses: actions/upload-artifact@v4
-              with:
-                  name: rust-macos
-                  path: binaries/
-                  if-no-files-found: error
+        env:
+            TARGETS: x86_64-apple-darwin aarch64-apple-darwin
+            ARTIFACT_NAME: rust-macos
+        steps: *rust-steps
 
     phar:
-        name: Build PHAR
+        name: PHAR
         uses: axolotl-pm/pmmp-plugin-actions/.github/workflows/build-phar.yml@4b8ffbd22423857c0e62062937b14580a94d8818
         with:
             php-version: '8.4'
@@ -86,49 +75,59 @@ jobs:
             contents: read
 
     package:
-        name: Package artifacts
+        name: Package
         needs: [rust-linux, rust, rust-macos, phar]
         runs-on: ubuntu-24.04
+        env:
+            PACKAGE_BUNDLE: '1'
+            PM_PHP: php
         steps:
-            - uses: actions/download-artifact@v4
+            - &download-base-phar
+              uses: actions/download-artifact@v4
               with:
                   name: ${{ needs.phar.outputs.artifact-name }}
-                  path: base
+                  path: ${{ runner.temp }}/base
             - uses: actions/download-artifact@v4
               with:
                   pattern: rust-*
-                  path: binaries
+                  path: ${{ runner.temp }}/binaries
                   merge-multiple: true
             - uses: axolotl-pm/setup-php-action@b8c3f9add4f2ad4a5e2624a1112aba899ee8db0e # 1.0.0
               with:
                   php-version: '8.4'
                   install-path: ../bin
                   pm-version-major: '5'
-            - name: Package PHARs
+            - &package-phars
+              name: Package PHARs
               env:
                   PLUGIN_NAME: ${{ needs.phar.outputs.plugin-name }}
                   PLUGIN_VERSION: ${{ needs.phar.outputs.plugin-version }}
               run: |
                   shopt -s nullglob
-                  files=(binaries/noise-accelerator-*)
+                  files=("$RUNNER_TEMP"/binaries/noise-accelerator-*)
                   ((${#files[@]}))
-                  mkdir -p dist/binaries-for-debugging
-                  prefix="dist/${PLUGIN_NAME}-v${PLUGIN_VERSION}"
-                  cp base/${PLUGIN_NAME}.phar "$prefix.phar"
-                  cp "${files[@]}" dist/binaries-for-debugging/
+                  mkdir -p "$RUNNER_TEMP/dist"
+                  prefix="$RUNNER_TEMP/dist/$PLUGIN_NAME-v$PLUGIN_VERSION"
+                  base="$RUNNER_TEMP/base/$PLUGIN_NAME.phar"
+                  if [[ "${PACKAGE_BUNDLE:-0}" == 1 ]]; then
+                      cp "$base" "$prefix.phar"
+                      mkdir -p "$RUNNER_TEMP/dist/binaries-for-debugging"
+                      cp "${files[@]}" "$RUNNER_TEMP/dist/binaries-for-debugging/"
+                  fi
                   for file in "${files[@]}"; do
-                    target=${file##*noise-accelerator-}
-                    cp base/${PLUGIN_NAME}.phar "$prefix-${target%.exe}.phar"
+                      target=${file##*noise-accelerator-}
+                      cp "$base" "$prefix-${target%.exe}.phar"
                   done
-                  php -d phar.readonly=0 <<'PHP'
+                  "$PM_PHP" -d phar.readonly=0 <<'PHP'
                   <?php
-                  $prefix = 'dist/' . getenv('PLUGIN_NAME') . '-v' . getenv('PLUGIN_VERSION');
-                  $agnostic = new Phar("$prefix.phar");
-                  $agnostic->setAlias(basename("$prefix.phar"));
-                  foreach (glob('binaries/noise-accelerator-*') as $file) {
+                  $root = getenv('RUNNER_TEMP');
+                  $prefix = "$root/dist/" . getenv('PLUGIN_NAME') . '-v' . getenv('PLUGIN_VERSION');
+                  $agnostic = getenv('PACKAGE_BUNDLE') === '1' ? new Phar("$prefix.phar") : null;
+                  $agnostic?->setAlias(basename("$prefix.phar"));
+                  foreach (glob("$root/binaries/noise-accelerator-*") as $file) {
                       $target = substr(basename($file, '.exe'), strlen('noise-accelerator-'));
                       $entry = 'resources/' . basename($file);
-                      $agnostic->addFile($file, $entry);
+                      $agnostic?->addFile($file, $entry);
                       $phar = new Phar("$prefix-$target.phar");
                       $phar->setAlias(basename("$prefix-$target.phar"));
                       $phar->addFile($file, $entry);
@@ -137,11 +136,11 @@ jobs:
             - uses: actions/upload-artifact@v4
               with:
                   name: ${{ needs.phar.outputs.plugin-name }}-bundle
-                  path: dist/
+                  path: ${{ runner.temp }}/dist/
                   if-no-files-found: error
 
     integration:
-        name: Run integration tests (PHP ${{ matrix.php }}${{ matrix.php == '8.4' && ', coverage' || '' }})
+        name: PHP ${{ matrix.php }}${{ matrix.php == '8.4' && ' (PCOV)' || '' }}
         needs: [rust-linux, phar]
         strategy:
             fail-fast: false
@@ -149,13 +148,17 @@ jobs:
                 php: ['8.4', '8.5', '8.6']
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        env:
+            PHP_VERSION: ${{ matrix.php }}
+            COVERAGE: ${{ matrix.php == '8.4' && '1' || '0' }}
         steps:
-            - uses: actions/checkout@v6
+            - &checkout-source
+              uses: actions/checkout@v6
               with:
                   persist-credentials: false
 
             - name: Set up PCOV
-              if: matrix.php == '8.4'
+              if: env.COVERAGE == '1'
               uses: shivammathur/setup-php@v2
               env:
                   phpts: ts
@@ -163,26 +166,25 @@ jobs:
                   php-version: '8.4'
                   coverage: pcov
 
-            - name: Set up Axolotl
+            - &setup-axolotl
+              name: Set up Axolotl
               shell: bash
               run: |
-                  curl -fsSL --retry 3 https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-${{ matrix.php }}-latest/PHP-${{ matrix.php }}-Linux-x86_64-PM5.tar.gz | tar -xz -C "$RUNNER_TEMP"
+                  curl -fsSL --retry 3 https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-$PHP_VERSION-latest/PHP-$PHP_VERSION-Linux-x86_64-PM5.tar.gz | tar -xz -C "$RUNNER_TEMP"
                   runtime="$RUNNER_TEMP/bin/php7"
                   printf '\nextension_dir="%s"\n' "$runtime/lib/php/extensions/$(ls "$runtime/lib/php/extensions")" >> "$runtime/bin/php.ini"
-                  if [[ "${{ matrix.php }}" == "8.4" ]]; then
+                  if [[ "$COVERAGE" == 1 ]]; then
                       cp "$(php -r 'echo ini_get("extension_dir");')/pcov.so" "$runtime/lib/php/extensions/$(ls "$runtime/lib/php/extensions")/pcov.so"
                       printf '\nextension=pcov.so\npcov.enabled=0\n' >> "$runtime/bin/php.ini"
                       "$runtime/bin/php" -c "$runtime/bin/php.ini" --ri pcov
+                  else
+                      printf '\npcov.enabled=0\nxdebug.mode=off\n' >> "$runtime/bin/php.ini"
                   fi
                   echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
                   echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
                   echo "$runtime/bin" >> "$GITHUB_PATH"
 
-            - &download-base-phar
-              uses: actions/download-artifact@v4
-              with:
-                  name: ${{ needs.phar.outputs.artifact-name }}
-                  path: ${{ runner.temp }}/base
+            - *download-base-phar
 
             - &download-linux-accelerator
               uses: actions/download-artifact@v4
@@ -190,18 +192,7 @@ jobs:
                   name: rust-x86_64-unknown-linux-musl
                   path: ${{ runner.temp }}/binaries
 
-            - &package-linux-phar
-              name: Package Linux PHAR
-              env:
-                  PLUGIN_NAME: ${{ needs.phar.outputs.plugin-name }}
-                  PLUGIN_VERSION: ${{ needs.phar.outputs.plugin-version }}
-              run: |
-                  mkdir -p "$RUNNER_TEMP/dist"
-                  target=x86_64-unknown-linux-musl
-                  binary="noise-accelerator-$target"
-                  phar="$RUNNER_TEMP/dist/$PLUGIN_NAME-v$PLUGIN_VERSION-$target.phar"
-                  cp "$RUNNER_TEMP/base/$PLUGIN_NAME.phar" "$phar"
-                  "$PM_PHP" -d phar.readonly=0 -r '$phar = new Phar($argv[1]); $phar->setAlias(basename($argv[1])); $phar->addFile($argv[2], "resources/" . basename($argv[2]));' "$phar" "$RUNNER_TEMP/binaries/$binary"
+            - *package-phars
 
             - name: Prepare Golem test plugin
               shell: bash
@@ -216,8 +207,6 @@ jobs:
                   cp tests/*.php "$fixture/tests/"
 
             - name: Run Golem tests
-              env:
-                  COVERAGE: ${{ matrix.php == '8.4' && '1' || '0' }}
               shell: bash
               run: |
                   args=(--path="$RUNNER_TEMP/vanillagenerator-test" --pocketmine=axolotl-pm/PocketMine-MP --php="$PM_PHP" --timeout=900 --log-junit="$RUNNER_TEMP/junit.xml")
@@ -236,14 +225,15 @@ jobs:
                   if-no-files-found: warn
 
     eye-candy:
-        name: Generate eye candy
+        name: Eye candy
         needs: [rust-linux, phar]
         runs-on: ubuntu-latest
         timeout-minutes: 15
+        env:
+            PHP_VERSION: '8.4'
+            COVERAGE: '0'
         steps:
-            - uses: actions/checkout@v6
-              with:
-                  persist-credentials: false
+            - *checkout-source
 
             - uses: actions/checkout@v6
               with:
@@ -259,18 +249,11 @@ jobs:
                   path: .ci/await-generator
                   persist-credentials: false
 
-            - name: Set up Axolotl
-              run: |
-                  curl -fsSL --retry 3 https://github.com/axolotl-pm/PHP-Binaries/releases/download/pm5-php-8.4-latest/PHP-8.4-Linux-x86_64-PM5.tar.gz | tar -xz -C "$RUNNER_TEMP"
-                  runtime="$RUNNER_TEMP/bin/php7"
-                  printf '\nextension_dir="%s"\n' "$runtime/lib/php/extensions/$(ls "$runtime/lib/php/extensions")" >> "$runtime/bin/php.ini"
-                  printf '\npcov.enabled=0\nxdebug.mode=off\n' >> "$runtime/bin/php.ini"
-                  echo "PM_PHP=$runtime/bin/php" >> "$GITHUB_ENV"
-                  echo "PHPRC=$runtime/bin/php.ini" >> "$GITHUB_ENV"
+            - *setup-axolotl
 
             - *download-base-phar
             - *download-linux-accelerator
-            - *package-linux-phar
+            - *package-phars
 
             - name: Render biome snapshots
               env:
@@ -326,7 +309,7 @@ jobs:
               run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.svg artifacts/eye-candy.webp --clobber
 
     cleanup:
-        name: Remove intermediate artifacts
+        name: Cleanup
         needs: [phar, package, integration, eye-candy]
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-24.04
