@@ -7,14 +7,14 @@ namespace muqsit\vanillagenerator\generator\object;
 use pocketmine\block\Block;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
+use pocketmine\world\format\Chunk;
 use function array_fill_keys;
-use function array_key_exists;
 
 class BlockPatch extends TerrainObject{
 
 	private const MIN_RADIUS = 2;
 
-	/** @var int[] */
+	/** @var array<int, true> */
 	private array $overridables;
 
 	/**
@@ -42,18 +42,16 @@ class BlockPatch extends TerrainObject{
 				if(($x - $source_x) * ($x - $source_x) + ($z - $source_z) * ($z - $source_z) > $nsquared){
 					continue;
 				}
+				$chunk = $world->getChunk($x >> Chunk::COORD_BIT_SIZE, $z >> Chunk::COORD_BIT_SIZE);
 				for($y = $source_y - $this->vert_radius; $y <= $source_y + $this->vert_radius; ++$y){
-					$block = $world->getBlockAt($x, $y, $z);
-					if(!array_key_exists($block->getStateId(), $this->overridables)){
+					$block = $chunk->getBlockStateId($x & Chunk::COORD_MASK, $y, $z & Chunk::COORD_MASK);
+					if(!isset($this->overridables[$block])){
 						continue;
 					}
-
-					if(TerrainObject::killWeakBlocksAbove($world, $x, $y, $z)){
-						break;
+					if(!TerrainObject::killWeakBlocksAbove($world, $x, $y, $z)){
+						$world->setBlockAt($x, $y, $z, $this->type);
+						$succeeded = true;
 					}
-
-					$world->setBlockAt($x, $y, $z, $this->type);
-					$succeeded = true;
 					break;
 				}
 			}
