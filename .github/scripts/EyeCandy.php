@@ -58,7 +58,7 @@ final class EyeCandy extends PluginBase{
 			$generator = new OverworldGenerator($seed, "", new MapLayerPair($layer, $layer));
 			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), "{$directory}/" . self::biomeName($biome) . "--{$biome}--{$seed}.png");
 		}
-		$render = new MapRender($this, $render->palette, $render->chunks_per_tick, null, null, 0, 3);
+		$render = new MapRender($this, max_subchunk_index: 7, cavity: 1);
 		foreach(self::netherBiomes() as [$seed, $biome, $accelerated]){
 			if(!$accelerated || $index++ % $workers !== $worker){
 				continue;

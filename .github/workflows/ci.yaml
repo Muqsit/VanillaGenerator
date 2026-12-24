@@ -238,7 +238,7 @@ jobs:
             - uses: actions/checkout@v6
               with:
                   repository: Cosmoverse/MapRender
-                  ref: a2382f2f637c7fc06e5c56576ca36772b9dd6a15
+                  ref: 974114e343cf33d20e61281af06c9aa09f271621
                   path: .ci/maprender
                   persist-credentials: false
 
