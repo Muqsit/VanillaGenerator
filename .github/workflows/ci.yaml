@@ -276,10 +276,11 @@ jobs:
               with:
                   python-version: '3.12'
 
-            - name: Build biome SVG grid
+            - name: Build biome eye candy
               run: |
                   python -m pip install Pillow==13.0.0
                   python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.svg"
+                  python .github/scripts/biome-animation.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.webp"
 
             - uses: actions/upload-artifact@v4
               with:
@@ -287,6 +288,7 @@ jobs:
                   path: |
                       ${{ runner.temp }}/biome-snapshots/
                       ${{ runner.temp }}/eye-candy.svg
+                      ${{ runner.temp }}/eye-candy.webp
                   if-no-files-found: error
 
     release-eye-candy:
@@ -300,9 +302,9 @@ jobs:
               with:
                   name: VanillaGenerator-eye-candy
                   path: artifacts
-            - name: Attach biome grid to release
+            - name: Attach biome eye candy to release
               env:
                   GH_TOKEN: ${{ github.token }}
                   GH_REPO: ${{ github.repository }}
                   RELEASE_TAG: ${{ github.event.release.tag_name }}
-              run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.svg --clobber
+              run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.svg artifacts/eye-candy.webp --clobber
