@@ -20,6 +20,7 @@ use muqsit\vanillagenerator\generator\overworld\populator\biome\JungleEdgePopula
 use muqsit\vanillagenerator\generator\overworld\populator\biome\JunglePopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\MegaSpruceTaigaPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\MegaTaigaPopulator;
+use muqsit\vanillagenerator\generator\overworld\populator\biome\MesaPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\MushroomIslandPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\PlainsPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\RoofedForestPopulator;
@@ -67,8 +68,8 @@ class OverworldPopulator implements Populator{
 		$this->registerBiomePopulator(new ExtremeHillsPopulator());
 		$this->registerBiomePopulator(new ExtremeHillsPlusPopulator());
 		$this->registerBiomePopulator(new MushroomIslandPopulator());
-		/*
 		$this->registerBiomePopulator(new MesaPopulator());
+		/*
 		$this->registerBiomePopulator(new MesaForestPopulator());
 		$this->registerBiomePopulator(new OceanPopulator());
 		*/
