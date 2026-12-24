@@ -16,19 +16,15 @@ use Generator;
 use muqsit\vanillagenerator\generator\biomegrid\ConstantBiomeMapLayer;
 use muqsit\vanillagenerator\generator\biomegrid\utils\MapLayerPair;
 use muqsit\vanillagenerator\generator\nether\NetherGenerator;
-use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 use muqsit\vanillagenerator\generator\overworld\OverworldGenerator;
+use muqsit\vanillagenerator\generator\VanillaGenerator;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\world\format\Chunk;
-use pocketmine\world\generator\Generator as WorldGenerator;
 use pocketmine\world\SimpleChunkManager;
 use pocketmine\world\World;
-use ReflectionClass;
 use RuntimeException;
 use SOFe\AwaitGenerator\Await;
-use function array_change_key_case;
-use function array_flip;
 use function getenv;
 use function imagepng;
 
@@ -49,7 +45,6 @@ final class EyeCandy extends PluginBase{
 
 	private function render() : Generator{
 		$render = MapRender::create($this);
-		$names = array_flip(array_change_key_case(new ReflectionClass(BiomeIds::class)->getConstants()));
 		$workers = (int) getenv("VG_SNAPSHOT_WORKERS");
 		$worker = (int) getenv("VG_SNAPSHOT_WORKER");
 		$directory = getenv("VG_SNAPSHOT_DIR");
@@ -61,17 +56,20 @@ final class EyeCandy extends PluginBase{
 			}
 			$layer = new ConstantBiomeMapLayer($seed, $biome);
 			$generator = new OverworldGenerator($seed, "", new MapLayerPair($layer, $layer));
-			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), "{$directory}/{$names[$biome]}--{$biome}--{$seed}.png");
+			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(World::Y_MIN, $generator->getMaxY()), "{$directory}/" . self::biomeName($biome) . "--{$biome}--{$seed}.png");
 		}
-		if($index % $workers === $worker){
-			$generator = new NetherGenerator(12345, "");
-			$render = new MapRender($this, $render->palette, $render->chunks_per_tick, null, null, 0, 3);
-			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(0, $generator->getMaxY()), "{$directory}/hell--" . BiomeIds::HELL . "--12345.png");
+		$render = new MapRender($this, $render->palette, $render->chunks_per_tick, null, null, 0, 3);
+		foreach(self::netherBiomes() as [$seed, $biome, $accelerated]){
+			if(!$accelerated || $index++ % $workers !== $worker){
+				continue;
+			}
+			$generator = new NetherGenerator($seed, "");
+			yield from $this->snapshot($render, $target, $generator, new SimpleChunkManager(0, $generator->getMaxY()), "{$directory}/" . self::biomeName($biome) . "--{$biome}--{$seed}.png");
 		}
 		$this->getServer()->shutdown();
 	}
 
-	private function snapshot(MapRender $render, World $target, WorldGenerator $generator, SimpleChunkManager $world, string $file) : Generator{
+	private function snapshot(MapRender $render, World $target, VanillaGenerator $generator, SimpleChunkManager $world, string $file) : Generator{
 		for($z = -5; $z <= 5; ++$z){
 			for($x = -5; $x <= 5; ++$x){
 				$world->setChunk($x, $z, new Chunk([], false));
@@ -83,9 +81,7 @@ final class EyeCandy extends PluginBase{
 				$generator->populateChunk($world, $x, $z);
 			}
 		}
-		if($generator instanceof OverworldGenerator && $generator->noise_accelerator === null){
-			throw new RuntimeException("Noise accelerator unavailable");
-		}
+		$generator->noise_accelerator ?? throw new RuntimeException("Noise accelerator unavailable");
 		for($z = -4; $z <= 4; ++$z){
 			for($x = -4; $x <= 4; ++$x){
 				$target->setChunk($x, $z, $world->getChunk($x, $z));

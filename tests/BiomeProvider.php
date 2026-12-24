@@ -52,13 +52,18 @@ trait BiomeProvider{
 	 * @return iterable<string, array{int, int, bool}>
 	 */
 	private static function namedRecords(array $biomes, array $seeds) : iterable{
-		$names = array_flip(array_change_key_case(new ReflectionClass(BiomeIds::class)->getConstants()));
-		usort($biomes, static fn($a, $b) => $names[$a] <=> $names[$b]);
+		usort($biomes, static fn($a, $b) => self::biomeName($a) <=> self::biomeName($b));
 		foreach($biomes as $biome){
+			$name = self::biomeName($biome);
 			foreach([12345, ...($seeds[$biome] ?? [])] as $seed){
-				yield "{$names[$biome]}, seed={$seed}, php" => [$seed, $biome, false];
-				yield "{$names[$biome]}, seed={$seed}, acc" => [$seed, $biome, true];
+				yield "{$name}, seed={$seed}, php" => [$seed, $biome, false];
+				yield "{$name}, seed={$seed}, acc" => [$seed, $biome, true];
 			}
 		}
+	}
+
+	public static function biomeName(int $id) : string{
+		$names = array_flip(array_change_key_case(new ReflectionClass(BiomeIds::class)->getConstants()));
+		return $names[$id];
 	}
 }
