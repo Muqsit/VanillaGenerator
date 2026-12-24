@@ -10,6 +10,8 @@ use muqsit\vanillagenerator\generator\overworld\populator\biome\BirchForestMount
 use muqsit\vanillagenerator\generator\overworld\populator\biome\BirchForestPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\DesertMountainsPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\DesertPopulator;
+use muqsit\vanillagenerator\generator\overworld\populator\biome\ExtremeHillsPlusPopulator;
+use muqsit\vanillagenerator\generator\overworld\populator\biome\ExtremeHillsPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\FlowerForestPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\ForestPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\IcePlainsPopulator;
@@ -61,9 +63,9 @@ class OverworldPopulator implements Populator{
 		$this->registerBiomePopulator(new IcePlainsSpikesPopulator());
 		$this->registerBiomePopulator(new SavannaPopulator());
 		$this->registerBiomePopulator(new SavannaMountainsPopulator());
-		/*
 		$this->registerBiomePopulator(new ExtremeHillsPopulator());
 		$this->registerBiomePopulator(new ExtremeHillsPlusPopulator());
+		/*
 		$this->registerBiomePopulator(new MesaPopulator());
 		$this->registerBiomePopulator(new MesaForestPopulator());
 		$this->registerBiomePopulator(new MushroomIslandPopulator());
