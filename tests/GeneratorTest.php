@@ -26,6 +26,7 @@ use function array_keys;
 use function array_map;
 use function assert;
 use function hash;
+use function usort;
 
 final class GeneratorTest extends TestCase{
 
@@ -46,6 +47,7 @@ final class GeneratorTest extends TestCase{
 		$populator = array_find(new OverworldGenerator(0, "")->populators, static fn($p) => $p instanceof OverworldPopulator);
 		assert($populator instanceof OverworldPopulator);
 		$biomes = array_diff(array_keys($populator->biome_populators), [BiomeIds::HELL, BiomeIds::SKY]);
+		usort($biomes, static fn($a, $b) => $names[$a] <=> $names[$b]);
 		foreach($biomes as $biome){
 			foreach([12345, ...($seeds[$biome] ?? [])] as $seed){
 				yield "{$names[$biome]}, seed={$seed}, php" => [$seed, $biome, false];
