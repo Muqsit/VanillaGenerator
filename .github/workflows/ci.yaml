@@ -275,7 +275,7 @@ jobs:
             - name: Build biome eye candy
               run: |
                   python -m pip install Pillow==13.0.0
-                  python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.svg" &
+                  python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.html" &
                   grid_pid=$!
                   python .github/scripts/biome-animation.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.webp"
                   wait "$grid_pid"
@@ -285,7 +285,7 @@ jobs:
                   name: VanillaGenerator-eye-candy
                   path: |
                       ${{ runner.temp }}/biome-snapshots/
-                      ${{ runner.temp }}/eye-candy.svg
+                      ${{ runner.temp }}/eye-candy.html
                       ${{ runner.temp }}/eye-candy.webp
                   if-no-files-found: error
 
@@ -306,7 +306,7 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
                   GH_REPO: ${{ github.repository }}
                   RELEASE_TAG: ${{ github.event.release.tag_name }}
-              run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.svg artifacts/eye-candy.webp --clobber
+              run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.webp artifacts/eye-candy.html --clobber
 
     cleanup:
         name: Cleanup

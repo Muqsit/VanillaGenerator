@@ -43,7 +43,7 @@ first = order.index(max(order, key=appeal))
 order = order[first:] + order[:first]
 
 size = 576
-background = "#141820"
+background = "#000000"
 name_font = ImageFont.truetype("DejaVuSans.ttf", 24)
 seed_font = ImageFont.truetype("DejaVuSans.ttf", 20)
 transition_font = ImageFont.truetype("DejaVuSans.ttf", 16)

@@ -18,11 +18,14 @@ use muqsit\vanillagenerator\generator\biomegrid\utils\MapLayerPair;
 use muqsit\vanillagenerator\generator\nether\NetherGenerator;
 use muqsit\vanillagenerator\generator\overworld\OverworldGenerator;
 use muqsit\vanillagenerator\generator\VanillaGenerator;
+use pocketmine\block\BlockTypeIds;
+use pocketmine\block\RuntimeBlockStateRegistry;
 use pocketmine\plugin\PluginBase;
 use pocketmine\scheduler\ClosureTask;
 use pocketmine\world\format\Chunk;
 use pocketmine\world\SimpleChunkManager;
 use pocketmine\world\World;
+use ReflectionClass;
 use RuntimeException;
 use SOFe\AwaitGenerator\Await;
 use function getenv;
@@ -83,11 +86,37 @@ final class EyeCandy extends PluginBase{
 			}
 		}
 		$generator->noise_accelerator ?? throw new RuntimeException("Noise accelerator unavailable");
+		$width = 9 * Chunk::EDGE_LENGTH;
+		$columns = array_fill(0, $width * $width, null);
+		$states = [];
+		$registry = RuntimeBlockStateRegistry::getInstance()->getAllKnownStates();
+		$types = array_flip((new ReflectionClass(BlockTypeIds::class))->getConstants());
 		for($z = -4; $z <= 4; ++$z){
 			for($x = -4; $x <= 4; ++$x){
-				$target->setChunk($x, $z, $world->getChunk($x, $z));
+				$chunk = $world->getChunk($x, $z);
+				$target->setChunk($x, $z, $chunk);
+				foreach($render->colors($chunk) as [$dx, $y, $dz, , $layer]){
+					$state_id = $chunk->getBlockStateId($dx, $y, $dz);
+					if(!isset($states[$state_id])){
+						$block = $registry[$state_id];
+						$states[$state_id] = [$block->getName(), $types[$block->getTypeId()] ?? $block->getTypeId()];
+					}
+					$i = (($z + 4) * Chunk::EDGE_LENGTH + $dz) * $width + ($x + 4) * Chunk::EDGE_LENGTH + $dx;
+					if($layer === 1){
+						$columns[$i] = [$state_id, $y, $state_id, $y];
+					}else{
+						$columns[$i][0] = $state_id;
+						$columns[$i][1] = $y;
+					}
+				}
 			}
 		}
+		file_put_contents(substr($file, 0, -4) . ".blocks.json", json_encode([
+			"width" => $width,
+			"height" => $width,
+			"states" => (object) $states,
+			"columns" => $columns
+		], JSON_THROW_ON_ERROR)) !== false || throw new RuntimeException("Could not save block mapping for {$file}");
 		imagepng(yield from $render->render($target, -4, -4, 4, 4), $file) || throw new RuntimeException("Could not save {$file}");
 		$this->getLogger()->info($file);
 	}

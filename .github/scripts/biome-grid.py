@@ -1,24 +1,19 @@
 from base64 import b64encode
+from html import escape
 from io import BytesIO
-from math import ceil
+import json
+import zlib
 from pathlib import Path
 from sys import argv
-from xml.etree import ElementTree as ET
 
 from PIL import Image
 
-source, output = map(Path, argv[1:])
+source, output = map(Path, argv[1:3])
 files = sorted(source.glob("*.png"))
 if not files:
     raise SystemExit("No biome snapshots found")
 
 columns, size, gap = 6, 288, 20
-cell_width, cell_height = size + gap, size + 54
-width, height = columns * cell_width + gap, ceil(len(files) / columns) * cell_height + gap
-svg = ET.Element("svg", xmlns="http://www.w3.org/2000/svg", width=str(width), height=str(height), viewBox=f"0 0 {width} {height}")
-ET.SubElement(svg, "rect", width=str(width), height=str(height), fill="#141820")
-labels = {"font-family": "sans-serif", "text-anchor": "middle"}
-
 # XKCD survey colours selected for separation and text contrast on the dark background.
 palette = (
     "#ff08e8", "#0aff02", "#a87900", "#fed0fc", "#3d7afd", "#06c2ac", "#fac205", "#ff073a",
@@ -33,15 +28,29 @@ palette = (
 biome_ids = sorted({file.stem.split("--")[1] for file in files}, key=int)
 colours = dict(zip(biome_ids, palette))
 
+cards = []
 for i, file in enumerate(files):
     biome, biome_id, seed = file.stem.split("--")
     image = Image.open(file).convert("RGBA")
-    x, y = gap + i % columns * cell_width, gap + i // columns * cell_height
     buffer = BytesIO()
     image.save(buffer, "WEBP", lossless=True, method=6, exact=True)
     data = b64encode(buffer.getvalue()).decode("ascii")
-    ET.SubElement(svg, "image", {"x": str(x), "y": str(y), "width": str(size), "height": str(size), "style": "image-rendering:pixelated", "href": f"data:image/webp;base64,{data}"})
-    ET.SubElement(svg, "text", {**labels, "x": str(x + size / 2), "y": str(y + size + 17), "font-size": "12", "fill": colours[biome_id]}).text = f"{biome.replace('_', ' ').title()} ({biome_id})"
-    ET.SubElement(svg, "text", {**labels, "x": str(x + size / 2), "y": str(y + size + 34), "font-size": "11", "fill": "#a7b0be"}).text = f"Seed {seed}"
+    name = biome.replace("_", " ").title()
+    label = f"{name} ({biome_id})"
+    mapping = file.with_suffix(".blocks.json").read_bytes()
+    blocks = json.loads(mapping)
+    if (blocks["width"], blocks["height"]) != image.size or len(blocks["columns"]) != image.width * image.height:
+        raise SystemExit(f"Invalid block mapping: {file}")
+    mapping_data = b64encode(zlib.compress(mapping, 9)).decode("ascii")
+    cards.append(
+        f'<figure data-name="{escape(name, quote=True)}" data-id="{biome_id}" data-seed="{seed}" data-index="{i}" data-file="{escape(file.name, quote=True)}" data-blocks="{mapping_data}" '
+        f'style="--chunk-x:{16 / image.width * 100}%;--chunk-y:{16 / image.height * 100}%">'
+        f'<button type="button" class="map" aria-label="Inspect {escape(label, quote=True)}">'
+        f'<img src="data:image/webp;base64,{data}" alt="{escape(label, quote=True)}"></button>'
+        f'<figcaption><span style="color:{colours[biome_id]}">{escape(label)}</span>'
+        f'<small>Seed {escape(seed)}</small></figcaption></figure>'
+    )
 
-ET.ElementTree(svg).write(output, encoding="utf-8", xml_declaration=True)
+template = Path(__file__).with_name("biome-grid.html").read_text(encoding="utf-8")
+config = f'style="--tile:{size}px;--gap:{gap}px;--columns:{columns}"'
+output.write_text(template.replace("CONFIG", config, 1).replace("CARDS", "\n".join(cards), 1), encoding="utf-8")
