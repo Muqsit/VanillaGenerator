@@ -79,7 +79,7 @@ class Lake extends TerrainObject{
 		$max_diameter = (int) self::MAX_DIAMETER;
 		for($x = 0; $x < $max_diameter; ++$x){
 			for($z = 0; $z < $max_diameter; ++$z){
-				for($y = 0; $y < $max_diameter; ++$y){
+				for($y = 0; $y < (int) self::MAX_HEIGHT; ++$y){
 					if(!$this->isLakeBlock($lake_map, $x, $y, $z)){
 						continue;
 					}
@@ -146,8 +146,8 @@ class Lake extends TerrainObject{
 							&& (($x <= 0) || !$this->isLakeBlock($lake_map, $x - 1, $y, $z))
 							&& (($z >= (self::MAX_DIAMETER - 1)) || !$this->isLakeBlock($lake_map, $x, $y, $z + 1))
 							&& (($z <= 0) || !$this->isLakeBlock($lake_map, $x, $y, $z - 1))
-							&& (($z >= (self::MAX_HEIGHT - 1)) || !$this->isLakeBlock($lake_map, $x, $y + 1, $z))
-							&& (($z <= 0) || !$this->isLakeBlock($lake_map, $x, $y - 1, $z)))){
+							&& (($y >= (self::MAX_HEIGHT - 1)) || !$this->isLakeBlock($lake_map, $x, $y + 1, $z))
+							&& (($y <= 0) || !$this->isLakeBlock($lake_map, $x, $y - 1, $z)))){
 						continue;
 					}
 					$block = $world->getBlockAt($sourceX + $x, $sourceY + $y, $sourceZ + $z);
