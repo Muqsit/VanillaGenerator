@@ -12,7 +12,7 @@ files = sorted(source.glob("*.png"))
 if not files:
     raise SystemExit("No biome snapshots found")
 
-columns, size, gap = 8, 288, 20
+columns, size, gap = 6, 288, 20
 cell_width, cell_height = size + gap, size + 54
 width, height = columns * cell_width + gap, ceil(len(files) / columns) * cell_height + gap
 svg = ET.Element("svg", xmlns="http://www.w3.org/2000/svg", width=str(width), height=str(height), viewBox=f"0 0 {width} {height}")
