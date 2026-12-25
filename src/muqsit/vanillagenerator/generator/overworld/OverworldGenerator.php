@@ -22,6 +22,7 @@ use muqsit\vanillagenerator\generator\overworld\biome\BiomeHeightManager;
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
 use muqsit\vanillagenerator\generator\overworld\populator\OverworldPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\SnowPopulator;
+use muqsit\vanillagenerator\generator\utils\GeneratorUtils;
 use muqsit\vanillagenerator\generator\utils\preset\SimpleGeneratorPreset;
 use muqsit\vanillagenerator\generator\utils\WorldOctaves;
 use muqsit\vanillagenerator\generator\VanillaBiomeGrid;
@@ -31,8 +32,6 @@ use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
-use pocketmine\world\format\SubChunk;
-use ReflectionProperty;
 use RuntimeException;
 use function assert;
 
@@ -152,11 +151,7 @@ class OverworldGenerator extends VanillaGenerator{
 		/** @var Chunk $chunk */
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 
-		static $_biomes = new ReflectionProperty(SubChunk::class, "biomes");
-		foreach($chunk->getSubChunks() as $sub_chunk){
-			$_biomes->setValue($sub_chunk, clone $grid->palette);
-		}
-		$chunk->setTerrainDirtyFlag(Chunk::DIRTY_FLAG_BIOMES, true);
+		GeneratorUtils::setBiomePalette($chunk, $grid->palette);
 		$random = $this->random;
 		if($this->noise_accelerator !== null){
 			try{

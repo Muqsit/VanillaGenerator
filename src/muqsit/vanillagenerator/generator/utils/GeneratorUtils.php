@@ -8,9 +8,20 @@ use pocketmine\block\Block;
 use pocketmine\block\RuntimeBlockStateRegistry;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use pocketmine\world\format\PalettedBlockArray;
+use pocketmine\world\format\SubChunk;
 use pocketmine\world\World;
+use ReflectionProperty;
 
 final class GeneratorUtils{
+
+	public static function setBiomePalette(Chunk $chunk, PalettedBlockArray $palette, int $min_subchunk_y = Chunk::MIN_SUBCHUNK_INDEX, int $max_subchunk_y = Chunk::MAX_SUBCHUNK_INDEX + 1) : void{
+		static $_biomes = new ReflectionProperty(SubChunk::class, "biomes");
+		for($y = $min_subchunk_y; $y < $max_subchunk_y; ++$y){
+			$_biomes->setValue($chunk->getSubChunk($y), clone $palette);
+		}
+		$chunk->setTerrainDirtyFlag(Chunk::DIRTY_FLAG_BIOMES, true);
+	}
 
 	/**
 	 * Removes weak blocks like grass, shrub, flower or mushroom directly above the given block, if present.

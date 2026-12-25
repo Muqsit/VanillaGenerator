@@ -8,6 +8,7 @@ use muqsit\vanillagenerator\generator\Environment;
 use muqsit\vanillagenerator\generator\nether\populator\NetherPopulator;
 use muqsit\vanillagenerator\generator\noise\glowstone\PerlinOctaveGenerator;
 use muqsit\vanillagenerator\generator\overworld\WorldType;
+use muqsit\vanillagenerator\generator\utils\GeneratorUtils;
 use muqsit\vanillagenerator\generator\utils\NetherWorldOctaves;
 use muqsit\vanillagenerator\generator\utils\preset\SimpleGeneratorPreset;
 use muqsit\vanillagenerator\generator\VanillaBiomeGrid;
@@ -81,14 +82,9 @@ class NetherGenerator extends VanillaGenerator{
 		/** @var Chunk $chunk */
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 
-		$min_y = $world->getMinY();
-		$max_y = $world->getMaxY();
+		GeneratorUtils::setBiomePalette($chunk, $biomes->palette, $world->getMinY() >> Chunk::COORD_BIT_SIZE, $world->getMaxY() >> Chunk::COORD_BIT_SIZE);
 		for($x = 0; $x < 16; ++$x){
 			for($z = 0; $z < 16; ++$z){
-				$id = $biomes->getBiome($x, $z);
-				for($y = $min_y; $y < $max_y; ++$y){
-					$chunk->setBiomeId($x, $y, $z, $id);
-				}
 				$this->generateTerrainColumn($world, $cx + $x, $cz + $z, $surface_noise[$x | $z << Chunk::COORD_BIT_SIZE], $soul_sand_noise[$x | $z << Chunk::COORD_BIT_SIZE], $grave_noise[$x | $z << Chunk::COORD_BIT_SIZE]);
 			}
 		}
@@ -195,7 +191,6 @@ class NetherGenerator extends VanillaGenerator{
 	 */
 	private function generateTerrainDensity(int $x, int $z) : array{
 		$octaves = $this->getWorldOctaves();
-		$height_noise = $octaves->height->getFractalBrownianMotion($x, 0, $z, 0.5, 2.0);
 		[$roughness_noise, $roughness_noise_2, $detail_noise] = $this->sampleDensityNoise($x, $z);
 
 		$k_max = $octaves->detail->size_y;
@@ -214,25 +209,12 @@ class NetherGenerator extends VanillaGenerator{
 		}
 
 		$index = 0;
-		$index_height = 0;
 
 		$density = [];
 
 		for($i = 0; $i < 5; ++$i){
 			for($j = 0; $j < 5; ++$j){
 
-				$noise_h = $height_noise[$index_height++] / 8000.0;
-				if($noise_h < 0){
-					$noise_h = -$noise_h;
-				}
-				$noise_h = $noise_h * 3.0 - 3.0;
-				if($noise_h < 0){
-					$noise_h = max($noise_h * 0.5, -1) / 1.4 * 0.5;
-				}else{
-					$noise_h = min($noise_h, 1) / 6.0;
-				}
-
-				$noise_h = $noise_h * $k_max / 16.0;
 				for($k = 0; $k < $k_max; ++$k){
 					$noise_r = $roughness_noise[$index] / 512.0;
 					$noise_r_2 = $roughness_noise_2[$index] / 512.0;
