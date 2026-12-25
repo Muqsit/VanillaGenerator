@@ -368,7 +368,7 @@ jobs:
     deploy-eye-candy:
         name: Deploy eye candy
         if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_pages)
-        needs: [eye-candy, integration, package]
+        needs: [eye-candy]
         runs-on: ubuntu-latest
         permissions:
             pages: write
