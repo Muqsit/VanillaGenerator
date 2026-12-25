@@ -43,10 +43,15 @@ for i, file in enumerate(files):
     if (blocks["width"], blocks["height"]) != image.size or len(blocks["columns"]) != image.width * image.height:
         raise SystemExit(f"Invalid block mapping: {file}")
     mapping_data = b64encode(zlib.compress(mapping, 9)).decode("ascii")
+    block_names = " ".join(sorted({
+        f"{name} BlockTypeIds::{type_id}" if isinstance(type_id, str) else f"{name} {type_id}"
+        for name, type_id in blocks["states"].values()
+    }))
     chunk_bits = blocks["chunk_bits"]
     chunk_size = 1 << chunk_bits
     cards.append(
         f'<figure data-name="{escape(name, quote=True)}" data-id="{biome_id}" data-seed="{seed}" data-chunk="{escape(chunk, quote=True)}" data-index="{i}" data-file="{escape(file.name, quote=True)}" data-blocks="{mapping_data}" '
+        f'data-block-names="{escape(block_names, quote=True)}" '
         f'data-chunk-bits="{chunk_bits}" data-origin-x="{blocks["origin_chunk_x"]}" data-origin-z="{blocks["origin_chunk_z"]}" '
         f'style="--chunk-x:{chunk_size / image.width * 100}%;--chunk-y:{chunk_size / image.height * 100}%">'
         f'<button type="button" class="map" aria-label="Inspect {escape(label, quote=True)}">'

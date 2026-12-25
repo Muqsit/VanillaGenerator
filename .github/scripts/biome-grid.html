@@ -49,7 +49,7 @@ dialog::backdrop { background: #000b; }
     <label>Size <input id="size" type="range" min="1" max="4" step="1" value="2"><output id="size-value">288px</output></label>
     <label><input id="borders" type="checkbox"> Chunk borders</label>
     <label><input id="labels" type="checkbox" checked> Labels</label>
-    <input id="search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Biome, ID or seed" aria-label="Filter snapshots">
+    <input id="search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Biome, ID, seed or block" aria-label="Filter snapshots">
     <label>Sort <select id="sort"><option value="name">Biome name</option><option value="id">Biome ID</option><option value="seed">Seed</option></select></label>
     <output id="count" aria-live="polite"></output>
 </header>
@@ -90,7 +90,7 @@ function filter() {
     const terms = search.value.toLowerCase().trim().split(/\s+/);
     let count = 0;
     for (const card of cards) {
-        const label = [card.dataset.name, card.dataset.id, card.dataset.seed].join(" ").toLowerCase();
+        const label = [card.dataset.name, card.dataset.id, card.dataset.seed, card.dataset.blockNames].join(" ").toLowerCase();
         card.hidden = !terms.every(term => label.includes(term));
         if (!card.hidden) count++;
     }
