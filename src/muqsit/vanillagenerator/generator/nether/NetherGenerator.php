@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\nether;
 
+use muqsit\vanillagenerator\BufferedRandom;
 use muqsit\vanillagenerator\generator\Environment;
 use muqsit\vanillagenerator\generator\nether\populator\NetherPopulator;
 use muqsit\vanillagenerator\generator\noise\glowstone\PerlinOctaveGenerator;
@@ -18,6 +19,7 @@ use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use RuntimeException;
 
 /**
  * @extends VanillaGenerator<NetherWorldOctaves<PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator>>
@@ -83,10 +85,23 @@ class NetherGenerator extends VanillaGenerator{
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 
 		GeneratorUtils::setBiomePalette($chunk, $biomes->palette, $world->getMinY() >> Chunk::COORD_BIT_SIZE, $world->getMaxY() >> Chunk::COORD_BIT_SIZE);
+		$random = $this->random;
+		if($this->noise_accelerator !== null){
+			try{
+				$random = new BufferedRandom($random->getSeed(), $this->noise_accelerator->randomWords($random, 66_304));
+			}catch(RuntimeException $e){
+				VanillaGenerator::logger()->warning("Noise accelerator failed, falling back to native implementation: {$e->getMessage()}");
+				$this->noise_accelerator = null;
+			}
+		}
 		for($x = 0; $x < 16; ++$x){
 			for($z = 0; $z < 16; ++$z){
-				$this->generateTerrainColumn($world, $cx + $x, $cz + $z, $surface_noise[$x | $z << Chunk::COORD_BIT_SIZE], $soul_sand_noise[$x | $z << Chunk::COORD_BIT_SIZE], $grave_noise[$x | $z << Chunk::COORD_BIT_SIZE]);
+				$h = $x | $z << Chunk::COORD_BIT_SIZE;
+				$this->generateTerrainColumn($world, $random, $cx + $x, $cz + $z, $surface_noise[$h], $soul_sand_noise[$h], $grave_noise[$h]);
 			}
+		}
+		if($random instanceof BufferedRandom){
+			$random->sync($this->random);
 		}
 	}
 
@@ -237,11 +252,11 @@ class NetherGenerator extends VanillaGenerator{
 		return $density;
 	}
 
-	public function generateTerrainColumn(ChunkManager $world, int $x, int $z, float $surface_noise, float $soul_sand_noise, float $grave_noise) : void{
-		$soul_sand = $soul_sand_noise + $this->random->nextFloat() * 0.2 > 0;
-		$gravel = $grave_noise + $this->random->nextFloat() * 0.2 > 0;
+	public function generateTerrainColumn(ChunkManager $world, Random $random, int $x, int $z, float $surface_noise, float $soul_sand_noise, float $grave_noise) : void{
+		$soul_sand = $soul_sand_noise + $random->nextFloat() * 0.2 > 0;
+		$gravel = $grave_noise + $random->nextFloat() * 0.2 > 0;
 
-		$surface_height = (int) ($surface_noise / 3.0 + 3.0 + $this->random->nextFloat() * 0.25);
+		$surface_height = (int) ($surface_noise / 3.0 + 3.0 + $random->nextFloat() * 0.25);
 		$deep = -1;
 		$world_height = $this->getMaxY();
 		$world_height_m1 = $world_height - 1;
@@ -260,7 +275,7 @@ class NetherGenerator extends VanillaGenerator{
 		$chunk_block_z = $z & Chunk::COORD_MASK;
 
 		for($y = $world_height_m1; $y >= 0; --$y){
-			if($y <= $this->random->nextBoundedInt($this->bedrock_roughness) || $y >= $world_height_m1 - $this->random->nextBoundedInt($this->bedrock_roughness)){
+			if($y <= $random->nextBoundedInt($this->bedrock_roughness) || $y >= $world_height_m1 - $random->nextBoundedInt($this->bedrock_roughness)){
 				$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $block_bedrock);
 				continue;
 			}
