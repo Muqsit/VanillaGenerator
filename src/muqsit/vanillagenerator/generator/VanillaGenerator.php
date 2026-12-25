@@ -40,6 +40,7 @@ use muqsit\vanillagenerator\generator\overworld\populator\biome\SunflowerPlainsP
 use muqsit\vanillagenerator\generator\overworld\populator\biome\SwamplandPopulator;
 use muqsit\vanillagenerator\generator\overworld\populator\biome\TaigaPopulator;
 use muqsit\vanillagenerator\generator\overworld\WorldType;
+use muqsit\vanillagenerator\generator\utils\FastChunkManager;
 use muqsit\vanillagenerator\generator\utils\preset\GeneratorPreset;
 use muqsit\vanillagenerator\generator\utils\WorldOctaves;
 use muqsit\vanillagenerator\NoiseAccelerator;
@@ -152,7 +153,7 @@ abstract class VanillaGenerator extends Generator{
 			$biomes->setBiome($i & 15, $i >> 4, $id);
 		}
 
-		$this->generateChunkData($world, $chunkX, $chunkZ, $biomes);
+		$this->generateChunkData(new FastChunkManager($world), $chunkX, $chunkZ, $biomes);
 	}
 
 	abstract protected function generateChunkData(ChunkManager $world, int $chunk_x, int $chunk_z, VanillaBiomeGrid $biomes) : void;
@@ -183,6 +184,7 @@ abstract class VanillaGenerator extends Generator{
 	}
 
 	public function populateChunk(ChunkManager $world, int $chunk_x, int $chunk_z) : void{
+		$world = new FastChunkManager($world);
 		/** @var Chunk $chunk */
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 		foreach($this->populators as $populator){
