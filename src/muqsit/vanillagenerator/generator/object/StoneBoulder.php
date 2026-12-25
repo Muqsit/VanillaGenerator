@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\object;
 
+use muqsit\vanillagenerator\generator\utils\GeneratorUtils;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
@@ -56,7 +57,7 @@ class StoneBoulder extends TerrainObject{
 						if($xsquared + $zsquared + $y * $y > $fsquared){
 							continue;
 						}
-						if(!TerrainObject::killWeakBlocksAbove($world, $source_x + $x, $source_y + $y, $source_z + $z)){
+						if(!GeneratorUtils::killWeakBlocksAbove($world, $source_x + $x, $source_y + $y, $source_z + $z)){
 							$world->setBlockAt($source_x + $x, $source_y + $y, $source_z + $z, VanillaBlocks::MOSSY_COBBLESTONE());
 						}
 					}

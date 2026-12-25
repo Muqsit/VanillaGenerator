@@ -6,6 +6,7 @@ namespace muqsit\vanillagenerator\generator\object;
 
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeClimateManager;
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeIds;
+use muqsit\vanillagenerator\generator\utils\GeneratorUtils;
 use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\Liquid;
@@ -94,7 +95,7 @@ class Lake extends TerrainObject{
 
 					if($y >= (int) (self::MAX_HEIGHT / 2)){
 						$type = VanillaBlocks::AIR();
-						if(TerrainObject::killWeakBlocksAbove($world, $source_x + $x, $source_y + $y, $source_z + $z)){
+						if(GeneratorUtils::killWeakBlocksAbove($world, $source_x + $x, $source_y + $y, $source_z + $z)){
 							break;
 						}
 

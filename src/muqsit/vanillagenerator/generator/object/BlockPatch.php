@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\object;
 
+use muqsit\vanillagenerator\generator\utils\GeneratorUtils;
 use pocketmine\block\Block;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
@@ -48,7 +49,7 @@ class BlockPatch extends TerrainObject{
 					if(!isset($this->overridables[$block])){
 						continue;
 					}
-					if(!TerrainObject::killWeakBlocksAbove($world, $x, $y, $z)){
+					if(!GeneratorUtils::killWeakBlocksAbove($world, $x, $y, $z)){
 						$world->setBlockAt($x, $y, $z, $this->type);
 						$succeeded = true;
 					}
