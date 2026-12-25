@@ -4,6 +4,11 @@ on:
     push:
     pull_request:
     workflow_dispatch:
+        inputs:
+            publish_pages:
+                description: Publish eye candy to GitHub Pages
+                type: boolean
+                default: false
     release:
         types: [published]
 
@@ -280,6 +285,19 @@ jobs:
                   python .github/scripts/biome-animation.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.webp"
                   wait "$grid_pid"
 
+            - name: Build Pages gallery
+              if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_pages)
+              run: |
+                  mkdir -p "$RUNNER_TEMP/pages"
+                  export VG_COMMIT_SHA="$(git rev-parse HEAD)"
+                  export VG_COMMIT_SUBJECT="$(git log -1 --format=%s)"
+                  python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/pages/index.html" --external
+
+            - uses: actions/upload-pages-artifact@v4
+              if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_pages)
+              with:
+                  path: ${{ runner.temp }}/pages
+
             - uses: actions/upload-artifact@v4
               with:
                   name: VanillaGenerator-eye-candy
@@ -307,6 +325,24 @@ jobs:
                   GH_REPO: ${{ github.repository }}
                   RELEASE_TAG: ${{ github.event.release.tag_name }}
               run: gh release upload "$RELEASE_TAG" artifacts/eye-candy.webp artifacts/eye-candy.html --clobber
+
+    deploy-eye-candy:
+        name: Deploy eye candy
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_pages)
+        needs: [eye-candy, integration, package]
+        runs-on: ubuntu-latest
+        permissions:
+            pages: write
+            id-token: write
+        concurrency:
+            group: github-pages
+            cancel-in-progress: false
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - uses: actions/deploy-pages@v4
+              id: deployment
 
     cleanup:
         name: Cleanup
