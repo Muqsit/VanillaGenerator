@@ -1,71 +1,94 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="max-md:[scrollbar-gutter:auto]! md:[scrollbar-gutter:stable]!">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VanillaGenerator Eye Candy</title>
-<style>
-:root { color-scheme: dark; }
-body { margin: 0; background: #000; color: #e1e7f0; font: 14px sans-serif; }
-header { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 18px; padding: 10px; background: #141414; border-bottom: 1px solid #303030; }
-header label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
-input, select, button { accent-color: #94b0ff; font: inherit; }
-input[type=search] { width: 185px; max-width: 100%; }
-#revision { flex-basis: 100%; text-align: center; color: #a7b0be; overflow-wrap: anywhere; font: 12px monospace; }
-#export { color: inherit; background: #272727; border: 1px solid #666; border-radius: 3px; padding: 3px 8px; text-decoration: none; }
-#columns { width: 3.5em; }
-main { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--gap); padding: var(--gap) var(--gap) 0; }
-main.fixed { display: grid; grid-template-columns: repeat(var(--columns), var(--tile)); width: max-content; margin: 0 auto; }
-figure { width: min(100%, var(--tile)); margin: 0; padding-bottom: 15px; text-align: center; }
-figure[hidden] { display: none; }
-.map { position: relative; display: block; width: 100%; border: 0; padding: 0; background: transparent; cursor: zoom-in; }
-.map img, canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-.grid-lines .map::after, .grid-lines .inspection::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background-image: linear-gradient(to right, #ffffff99 1px, #00000066 1px, #00000066 2px, transparent 2px),
-                      linear-gradient(to bottom, #ffffff99 1px, #00000066 1px, #00000066 2px, transparent 2px);
-    background-size: var(--chunk-x) var(--chunk-y);
-}
-figcaption { padding-top: 5px; line-height: 17px; font-size: 12px; }
-body.hide-labels figcaption { display: none; }
-figcaption small { display: block; color: #a7b0be; font-size: 11px; }
-dialog { border: 1px solid #465365; border-radius: 6px; padding: 12px; width: min(72vh, 84vw, 864px); max-width: 90vw; background: #080808; color: inherit; }
-dialog::backdrop { background: #000b; }
-.dialog-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
-.inspection { position: relative; width: 100%; cursor: crosshair; }
-#pixel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; color: #a7b0be; height: 1.3em; overflow: auto; align-content: start; font: 12px/1.3 monospace; }
-#pixel-color:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; }
-#swatch { width: 12px; height: 12px; border: 1px solid #777; }
-#block { display: block; height: 2.6em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: #a7b0be; font: 12px/1.3 monospace; }
-#block[hidden] { display: block; visibility: hidden; }
-@media (max-width: 600px) {
-    #pixel { height: 2.6em; }
-    #block { height: 5.2em; }
-}
-</style>
+<style>TAILWIND_CSS</style>
 </head>
-<body>
-<header>
-    <label><input id="wrap" type="checkbox" checked> Wrap</label>
-    <label>Columns <input id="columns" type="number" min="1" max="12" value="6" disabled></label>
-    <label>Size <input id="size" type="range" min="1" max="4" step="1" value="2"><output id="size-value">288px</output></label>
-    <label><input id="borders" type="checkbox"> Chunk borders</label>
-    <label><input id="labels" type="checkbox" checked> Labels</label>
-    <input id="search" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Biome, ID, seed or block" aria-label="Filter snapshots">
-    <label>Sort <select id="sort"><option value="name">Biome name</option><option value="id">Biome ID</option><option value="seed">Seed</option></select></label>
-    <a id="export" href="ZIP_URL" download="VanillaGenerator-eye-candy.zip">Export ZIP</a>
-    <output id="count" aria-live="polite"></output>
+<body class="bg-base-100 text-base-content">
+<header class="select-none sticky top-0 z-20 bg-base-100">
+    <nav class="navbar justify-center flex-wrap min-h-0 gap-2">
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+            <label class="input input-sm focus-within:outline-offset-0 focus-within:outline-1 focus-within:outline-base-content/50 focus-within:border-base-content/50 w-full sm:w-56">
+                ICON_SEARCH
+                <input id="search" class="select-text" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Biome, ID or seed" aria-label="Filter snapshots">
+            </label>
+            <output id="count" class="badge shrink-0" aria-live="polite"></output>
+        </div>
+        <div class="flex items-center justify-center flex-wrap gap-1 sm:gap-2">
+            <button id="blocks-open" type="button" class="btn btn-xs sm:btn-sm" popovertarget="block-filter">ICON_BLOCKS <span>Blocks</span> <output id="block-count"></output></button>
+            <button id="view-open" type="button" class="btn btn-xs sm:btn-sm" popovertarget="view-filter" aria-label="Filter">ICON_FILTER <span class="hidden sm:inline">Filter</span></button>
+            <button id="theme-open" type="button" class="btn btn-xs sm:btn-sm" popovertarget="theme-picker" aria-label="Theme">ICON_THEME <span id="theme-label" class="hidden sm:inline">System</span></button>
+            <a id="export" class="btn btn-xs sm:btn-sm btn-primary" href="ZIP_URL" download="ZIP_NAME">ICON_DOWNLOAD <span class="hidden sm:inline">Export ZIP</span> <span>ZIP_SIZE</span></a>
+        </div>
+    </nav>
     REVISION
 </header>
-<main id="gallery" CONFIG>
+<main id="gallery" class="flex flex-wrap justify-center gap-[var(--gap)] p-[var(--gap)] pb-6 grid-cols-[repeat(var(--columns),var(--tile))] mx-auto" CONFIG>
 CARDS
 </main>
-<dialog id="viewer">
-    <div class="dialog-bar"><strong id="selection"></strong><button type="button" id="copy">Copy details</button><button type="button" id="download">Download PNG</button><button type="button" id="close">Close ×</button></div>
-    <div class="inspection"><canvas id="canvas"></canvas></div>
-    <output id="pixel"><span id="pixel-position">Move over the map to inspect a pixel.</span><span id="pixel-color" hidden><span id="swatch"></span><span id="pixel-value"></span></span></output>
-    <output id="block" hidden></output>
+<ul id="theme-picker" popover class="select-none invisible menu hidden open:flex fixed inset-auto m-0 w-40 bg-base-100 rounded-box shadow">
+    <li><button type="button" data-theme-choice="system" class="menu-active">ICON_MONITOR System</button></li>
+    <li><button type="button" data-theme-choice="light">ICON_SUN Light</button></li>
+    <li><button type="button" data-theme-choice="black">ICON_MOON Black</button></li>
+    <li><button type="button" data-theme-choice="dark">ICON_MOON Dark</button></li>
+</ul>
+<div id="view-filter" popover class="select-none invisible hidden open:block fixed inset-auto m-0 w-64 max-w-[calc(100vw-8px)] rounded-box bg-base-100 shadow p-2 overflow-y-auto">
+    <fieldset class="fieldset">
+        <label class="label"><input id="wrap" type="checkbox" class="checkbox checkbox-sm" checked> Wrap</label>
+        <label class="label">Columns <input id="columns" class="select-text input input-sm focus:outline-offset-0 focus:outline-1 focus:outline-base-content/50 focus:border-base-content/50 w-20" type="number" min="1" max="12" value="6" disabled></label>
+        <label class="label">Size <input id="size" class="range range-sm w-24" type="range" min="1" max="4" step="1" value="2"><output id="size-value">288px</output></label>
+        <label class="label"><input id="borders" type="checkbox" class="checkbox checkbox-sm"> Chunk borders</label>
+        <label class="label"><input id="labels" type="checkbox" class="checkbox checkbox-sm" checked> Labels</label>
+        <label class="label">Sort <select id="sort" class="select select-sm focus:outline-offset-0 focus:outline-1 focus:outline-base-content/50 focus:border-base-content/50 w-auto"><option value="name">Biome name</option><option value="id">Biome ID</option><option value="seed">Seed</option></select></label>
+    </fieldset>
+</div>
+<div id="block-filter" popover class="select-none invisible hidden open:block fixed inset-auto m-0 w-72 max-w-[calc(100vw-8px)] rounded-box bg-base-100 shadow p-2">
+    <div class="flex flex-col max-h-[inherit]">
+        <label class="input input-sm focus-within:outline-offset-0 focus-within:outline-1 focus-within:outline-base-content/50 focus-within:border-base-content/50 w-full shrink-0">ICON_SEARCH <input id="block-search" class="select-text" type="search" placeholder="Find block" autocomplete="off"></label>
+        <div class="flex gap-1 my-1 shrink-0">
+            <button id="blocks-all" type="button" class="btn btn-sm">Deselect all</button>
+        </div>
+        <div id="block-options" class="flex flex-col gap-1 min-h-0 max-h-60 overflow-y-auto">
+BLOCK_OPTIONS
+        </div>
+    </div>
+</div>
+<dialog id="viewer" class="modal modal-bottom md:modal-middle transition-none backdrop:transition-none">
+    <div class="modal-box relative transition-none p-2 [scrollbar-width:none] md:max-w-none max-h-[98dvh] md:w-[min(98vw,max(34rem,calc(100dvh-8rem)))]">
+        <button type="button" id="close" class="btn btn-sm btn-circle btn-ghost absolute top-2 right-2" aria-label="Close">ICON_X</button>
+        <div class="select-none flex items-center gap-2 pb-2 pr-10">
+            <span id="selection" class="text-sm min-w-0 flex-1"></span>
+            <button type="button" id="copy" class="btn btn-sm shrink-0" aria-label="Copy details">ICON_COPY <span id="copy-label" class="hidden sm:inline">Copy details</span></button>
+            <button id="download" type="button" class="btn btn-sm shrink-0" popovertarget="download-picker" aria-label="Download PNG">ICON_DOWNLOAD <span class="hidden sm:inline">Download PNG</span></button>
+        </div>
+        <div id="map-frame" class="relative mx-auto w-full">
+            <div id="map-viewport" class="w-full aspect-square overflow-auto [scrollbar-width:none]">
+                <div id="map-surface" class="relative w-full cursor-crosshair"><canvas id="canvas" class="block w-full h-auto [image-rendering:pixelated]"></canvas>GRID<span id="pixel-marker" class="absolute pointer-events-none outline outline-1 outline-white ring-1 ring-black" hidden></span></div>
+            </div>
+            <div class="join absolute top-2 right-2">
+                <button id="zoom-out" type="button" class="btn btn-xs btn-square join-item" title="Zoom out" aria-label="Zoom out" disabled>ICON_ZOOM_OUT</button>
+                <button id="zoom-in" type="button" class="btn btn-xs btn-square join-item" title="Zoom in" aria-label="Zoom in">ICON_ZOOM_IN</button>
+            </div>
+        </div>
+        <div class="px-1 mt-1 font-mono text-xs">
+                <output id="pixel" class="flex flex-wrap items-center gap-1 min-h-4 wrap-anywhere"><span id="pixel-position" class="max-w-full">Tap or move over the map to inspect.</span><span id="pixel-color" class="inline-flex items-center gap-1 max-w-full" hidden><span id="swatch" class="badge badge-sm shrink-0"></span><span id="pixel-value"></span></span></output>
+                <output id="block" class="block invisible min-h-6 whitespace-pre-wrap wrap-anywhere"></output>
+        </div>
+        <div class="divider my-1 h-1"></div>
+        <div id="commands" class="px-1 font-mono text-xs"></div>
+    </div>
+<ul id="download-picker" popover class="select-none invisible menu hidden open:flex fixed inset-auto m-0 w-44 bg-base-100 rounded-box shadow">
+    <li><button type="button" data-scale="1">Original</button></li>
+    <li><button type="button" data-scale="4">4×</button></li>
+    <li><button type="button" data-scale="8">8×</button></li>
+    <li><button type="button" data-scale="16">16×</button></li>
+</ul>
+    <form method="dialog" class="modal-backdrop"><button aria-label="Close">close</button></form>
 </dialog>
+<template id="copy-icon">ICON_COPY</template>
+<template id="check-icon">ICON_CHECK</template>
 <script>
 const gallery = document.getElementById("gallery");
 const cards = [...gallery.children];
@@ -75,14 +98,30 @@ const size = document.getElementById("size");
 const borders = document.getElementById("borders");
 const search = document.getElementById("search");
 const sort = document.getElementById("sort");
+const blockFilter = document.getElementById("block-filter");
+const blockOptions = [...document.querySelectorAll("#block-options input")];
+const blockSearch = document.getElementById("block-search");
 const viewer = document.getElementById("viewer");
+const modalBox = viewer.querySelector(".modal-box");
 const canvas = document.getElementById("canvas");
+const mapViewport = document.getElementById("map-viewport");
+const mapFrame = document.getElementById("map-frame");
+const mapSurface = document.getElementById("map-surface");
+const zoomIn = document.getElementById("zoom-in");
+const zoomOut = document.getElementById("zoom-out");
+let zoom = 1;
+let drag = null;
+let dragged = false;
 const context = canvas.getContext("2d", {willReadFrequently: true});
 const pixel = document.getElementById("pixel-position");
+const pixelOutput = document.getElementById("pixel");
 const pixelColor = document.getElementById("pixel-color");
+const pixelMarker = document.getElementById("pixel-marker");
 const copy = document.getElementById("copy");
+const commands = document.getElementById("commands");
 let selected = null;
 let blockMapping = null;
+let commandPixel = null;
 const blockOutput = document.getElementById("block");
 
 function resize() {
@@ -92,10 +131,13 @@ function resize() {
 }
 function filter() {
     const terms = search.value.toLowerCase().trim().split(/\s+/);
+    const selectedTypes = new Set(blockOptions.filter(input => input.checked).map(input => input.value));
+    document.getElementById("block-count").value = selectedTypes.size + "/" + blockOptions.length;
+    document.getElementById("blocks-all").textContent = selectedTypes.size ? "Deselect all" : "Select all";
     let count = 0;
     for (const card of cards) {
-        const label = [card.dataset.name, card.dataset.id, card.dataset.seed, card.dataset.blockNames].join(" ").toLowerCase();
-        card.hidden = !terms.every(term => label.includes(term));
+        const label = [card.dataset.name, card.dataset.id, card.dataset.seed].join(" ").toLowerCase();
+        card.hidden = !terms.every(term => label.includes(term)) || !card.dataset.blockTypes.split(",").some(type => selectedTypes.has(type));
         if (!card.hidden) count++;
     }
     document.getElementById("count").value = count + "/" + cards.length;
@@ -109,18 +151,120 @@ function reorder() {
     gallery.append(...ordered);
 }
 function resetPixel() {
-    pixel.textContent = "Move over the map to inspect a pixel.";
+    pixel.textContent = "Tap or move over the map to inspect.";
     pixelColor.hidden = true;
-    blockOutput.hidden = true;
+    pixelMarker.hidden = true;
+    blockOutput.classList.add("invisible");
 }
 function describeBlock(state, y) {
     const [name, type] = blockMapping.states[state];
+    return formatBlock(name, type, state, y);
+}
+function formatBlock(name, type, state, y) {
     return name + " · Y " + y + " · " + (typeof type === "string" ? "BlockTypeIds::" + type : "Type " + type) + " · State " + state;
 }
-function inspect(event) {
+function fitMap() {
+    if (!viewer.open) return;
+    modalBox.style.height = "";
+    const positionText = pixel.textContent;
+    const colorValue = document.getElementById("pixel-value");
+    const colorText = colorValue.textContent;
+    const colorHidden = pixelColor.hidden;
+    pixelOutput.style.minHeight = "";
+    pixel.textContent = "Pixel (143, 143) · Chunk (-999, -999) ·";
+    colorValue.textContent = "#ffffff · RGBA 255, 255, 255, 255";
+    pixelColor.hidden = false;
+    const pixelHeight = pixelOutput.offsetHeight;
+    pixel.textContent = positionText;
+    colorValue.textContent = colorText;
+    pixelColor.hidden = colorHidden;
+    pixelOutput.style.minHeight = pixelHeight + "px";
+
+    blockOutput.style.minHeight = "0px";
+    if (selected?.previewStates) {
+        const previous = blockOutput.value;
+        let topHeight = 0;
+        let underlayHeight = 0;
+        for (const [state, name, type] of JSON.parse(selected.previewStates)) {
+            const description = formatBlock(name, type, state, -64);
+            blockOutput.value = description;
+            topHeight = Math.max(topHeight, blockOutput.offsetHeight);
+            blockOutput.value = "Underlay: " + description;
+            underlayHeight = Math.max(underlayHeight, blockOutput.offsetHeight);
+        }
+        blockOutput.value = previous;
+        blockOutput.style.minHeight = topHeight + underlayHeight + "px";
+    }
+
+    // Measure the controls without the map, then give the square map the remaining height.
+    mapFrame.style.width = "0px";
+    const extra = modalBox.scrollHeight;
+    const style = getComputedStyle(modalBox);
+    const width = modalBox.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const maxHeight = Math.min(window.innerHeight, parseFloat(style.maxHeight) || window.innerHeight);
+    mapFrame.style.width = Math.max(1, Math.min(width, Math.floor(maxHeight - extra - 8))) + "px";
+    modalBox.style.height = modalBox.offsetHeight + "px";
+}
+function setZoom(next) {
+    const ratio = next / zoom;
+    const x = (mapViewport.scrollLeft + mapViewport.clientWidth / 2) * ratio - mapViewport.clientWidth / 2;
+    const y = (mapViewport.scrollTop + mapViewport.clientHeight / 2) * ratio - mapViewport.clientHeight / 2;
+    zoom = next;
+    canvas.classList.toggle("cursor-grab", zoom > 1);
+    mapSurface.style.width = zoom * 100 + "%";
+    mapViewport.scrollLeft = x;
+    mapViewport.scrollTop = y;
+    zoomOut.disabled = zoom === 1;
+    zoomIn.disabled = zoom === 8;
+}
+zoomIn.addEventListener("click", () => setZoom(zoom * 2));
+zoomOut.addEventListener("click", () => setZoom(zoom / 2));
+function pixelCoordinates(event) {
     const rect = canvas.getBoundingClientRect();
     const x = Math.max(0, Math.min(canvas.width - 1, Math.floor((event.clientX - rect.left) * canvas.width / rect.width)));
     const z = Math.max(0, Math.min(canvas.height - 1, Math.floor((event.clientY - rect.top) * canvas.height / rect.height)));
+    return [x, z];
+}
+function showCommands(x, z, initialY = null) {
+    const world = "vg-" + selected.id + "-" + selected.seed.replace("-", "n");
+    const create = "/vanillagen create " + selected.environment + " " + world + " " + selected.seed;
+    const teleport = "/vanillagen tp " + world;
+    const column = blockMapping && blockMapping.columns[z * blockMapping.width + x];
+    const blockX = Number(selected.originX) * (1 << Number(selected.chunkBits)) + x;
+    const blockZ = Number(selected.originZ) * (1 << Number(selected.chunkBits)) + z;
+    const lines = [create, teleport];
+    const y = column ? column[1] : initialY;
+    if (y !== null) lines.push("/tp " + blockX + " " + (y + 1) + " " + blockZ);
+    commands.replaceChildren(...lines.map(line => {
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-1";
+        const pre = document.createElement("pre");
+        pre.className = "flex-1 min-w-0 whitespace-pre-wrap wrap-anywhere select-text";
+        const code = document.createElement("code");
+        code.textContent = line;
+        pre.append(code);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-xs btn-ghost shrink-0 select-none";
+        button.setAttribute("aria-label", "Copy command");
+        button.title = "Copy command";
+        button.append(document.getElementById("copy-icon").content.cloneNode(true));
+        button.addEventListener("click", async () => {
+            const copied = await copyText(line);
+            button.title = copied ? "Copied" : "Copy failed";
+            if (copied) button.replaceChildren(document.getElementById("check-icon").content.cloneNode(true));
+        });
+        row.append(pre, button);
+        return row;
+    }));
+}
+function inspect(event) {
+    const [x, z] = pixelCoordinates(event);
+    pixelMarker.style.left = x / canvas.width * 100 + "%";
+    pixelMarker.style.top = z / canvas.height * 100 + "%";
+    pixelMarker.style.width = 100 / canvas.width + "%";
+    pixelMarker.style.height = 100 / canvas.height + "%";
+    pixelMarker.hidden = false;
     const rgba = context.getImageData(x, z, 1, 1).data;
     const hex = "#" + [...rgba.slice(0, 3)].map(channel => channel.toString(16).padStart(2, "0")).join("");
     pixel.textContent = "Pixel (" + x + ", " + z + ") · Chunk (" + (Number(selected.originX) + (x >> Number(selected.chunkBits))) + ", " + (Number(selected.originZ) + (z >> Number(selected.chunkBits))) + ") ·";
@@ -138,11 +282,13 @@ function inspect(event) {
     } else {
         blockOutput.value = blockMapping === false ? "Block mapping unavailable" : "Block mapping loading…";
     }
-    blockOutput.hidden = false;
+    blockOutput.classList.remove("invisible");
 }
 
 wrap.addEventListener("change", () => {
-    gallery.classList.toggle("fixed", !wrap.checked);
+    gallery.classList.toggle("grid", !wrap.checked);
+    gallery.classList.toggle("flex", wrap.checked);
+    gallery.classList.toggle("w-max", !wrap.checked);
     columns.disabled = wrap.checked;
 });
 columns.addEventListener("change", () => {
@@ -152,7 +298,48 @@ columns.addEventListener("change", () => {
 });
 size.addEventListener("input", resize);
 borders.addEventListener("change", () => document.body.classList.toggle("grid-lines", borders.checked));
-document.getElementById("labels").addEventListener("change", event => document.body.classList.toggle("hide-labels", !event.target.checked));
+document.getElementById("labels").addEventListener("change", event => {
+    for (const card of cards) card.querySelector("figcaption").hidden = !event.target.checked;
+});
+blockFilter.addEventListener("change", filter);
+blockSearch.addEventListener("input", () => {
+    const query = blockSearch.value.toLowerCase().trim();
+    for (const input of blockOptions) input.parentElement.hidden = !input.parentElement.dataset.name.toLowerCase().includes(query);
+});
+document.getElementById("blocks-all").addEventListener("click", () => {
+    const checked = !blockOptions.some(input => input.checked);
+    for (const input of blockOptions) input.checked = checked;
+    filter();
+});
+for (const [panelId, buttonId] of [["block-filter", "blocks-open"], ["view-filter", "view-open"], ["theme-picker", "theme-open"], ["download-picker", "download"]]) {
+    const panel = document.getElementById(panelId);
+    function position() {
+        if (!panel.matches(":popover-open")) return;
+        const button = document.getElementById(buttonId).getBoundingClientRect();
+        const below = window.innerHeight - button.bottom - 4;
+        const above = button.top - 4;
+        const openBelow = below >= above;
+        panel.style.maxHeight = Math.max(0, (openBelow ? below : above) - 4) + "px";
+        panel.style.left = Math.max(4, Math.min(button.left, window.innerWidth - panel.offsetWidth - 4)) + "px";
+        panel.style.top = (openBelow ? button.bottom + 4 : button.top - panel.offsetHeight - 4) + "px";
+        panel.classList.remove("invisible");
+    }
+    panel.addEventListener("beforetoggle", () => panel.classList.add("invisible"));
+    panel.addEventListener("toggle", position);
+    window.addEventListener("resize", position);
+}
+const themePicker = document.getElementById("theme-picker");
+themePicker.addEventListener("click", event => {
+    const button = event.target.closest("[data-theme-choice]");
+    if (!button) return;
+    const value = button.dataset.themeChoice;
+    if (value === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.dataset.theme = value;
+    document.getElementById("theme-label").textContent = button.textContent.trim();
+    document.getElementById("theme-open").setAttribute("aria-label", "Theme: " + button.textContent.trim());
+    for (const choice of themePicker.querySelectorAll("[data-theme-choice]")) choice.classList.toggle("menu-active", choice === button);
+    themePicker.hidePopover();
+});
 search.addEventListener("input", filter);
 sort.addEventListener("change", reorder);
 gallery.addEventListener("click", async event => {
@@ -162,7 +349,8 @@ gallery.addEventListener("click", async event => {
     selected = card.dataset;
     const selection = selected;
     blockMapping = null;
-    copy.textContent = "Copy details";
+    document.getElementById("copy-label").textContent = "Copy details";
+    copy.querySelector("svg").replaceWith(document.getElementById("copy-icon").content.cloneNode(true));
     const image = button.querySelector("img");
     canvas.width = image.naturalWidth;
     canvas.height = image.naturalHeight;
@@ -171,9 +359,24 @@ gallery.addEventListener("click", async event => {
     const chunkSize = 1 << Number(selected.chunkBits);
     inspection.style.setProperty("--chunk-x", "calc(100% * " + chunkSize + " / " + canvas.width + ")");
     inspection.style.setProperty("--chunk-y", "calc(100% * " + chunkSize + " / " + canvas.height + ")");
-    document.getElementById("selection").textContent = card.dataset.name + " (" + card.dataset.id + ") · Seed " + card.dataset.seed;
+    document.getElementById("selection").textContent = card.dataset.name + " (" + card.dataset.id + ")";
     resetPixel();
+    const center = [Math.floor(canvas.width / 2), Math.floor(canvas.height / 2)];
+    commandPixel = center;
+    showCommands(...center, selected.centerY === "" ? null : Number(selected.centerY));
+    drag = null;
+    dragged = false;
+    canvas.classList.remove("cursor-grabbing");
+    setZoom(1);
+    modalBox.style.height = "";
+    mapFrame.style.width = "";
+    pixelOutput.style.minHeight = "";
+    blockOutput.style.minHeight = "";
+    viewer.classList.add("invisible");
     viewer.showModal();
+    fitMap();
+    mapViewport.scrollTo(0, 0);
+    viewer.classList.remove("invisible");
     try {
         let mapping;
         if (selection.blocksUrl) {
@@ -185,52 +388,111 @@ gallery.addEventListener("click", async event => {
             const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate"));
             mapping = await new Response(stream).json();
         }
-        if (selected === selection) blockMapping = mapping;
+        if (selected === selection && viewer.open) {
+            blockMapping = mapping;
+            if (commandPixel !== center) showCommands(...commandPixel);
+        }
     } catch {
         if (selected === selection) blockMapping = false;
         if (selected === selection && viewer.open) {
             blockOutput.value = "Block mapping unavailable";
-            blockOutput.hidden = false;
+            blockOutput.classList.remove("invisible");
+            fitMap();
         }
     }
 });
-canvas.addEventListener("pointermove", inspect);
+canvas.addEventListener("pointerdown", event => {
+    dragged = false;
+    if (zoom === 1 || event.pointerType !== "mouse" || event.button !== 0) return;
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY, left: mapViewport.scrollLeft, top: mapViewport.scrollTop};
+    canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove", event => {
+    if (drag?.id === event.pointerId) {
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (dragged || Math.hypot(dx, dy) >= 4) {
+            if (!dragged) {
+                dragged = true;
+                canvas.classList.remove("cursor-grab");
+                canvas.classList.add("cursor-grabbing");
+                resetPixel();
+            }
+            mapViewport.scrollLeft = drag.left - dx;
+            mapViewport.scrollTop = drag.top - dy;
+            return;
+        }
+    }
+    inspect(event);
+});
+function finishDrag(event) {
+    if (drag?.id !== event.pointerId) return;
+    drag = null;
+    canvas.classList.remove("cursor-grabbing");
+    canvas.classList.toggle("cursor-grab", zoom > 1);
+}
+canvas.addEventListener("pointerup", finishDrag);
+canvas.addEventListener("pointercancel", finishDrag);
+canvas.addEventListener("lostpointercapture", finishDrag);
 canvas.addEventListener("pointerleave", resetPixel);
-canvas.addEventListener("click", inspect);
-copy.addEventListener("click", async () => {
-    const details = "Biome ID: " + selected.id + "\nSeed: " + selected.seed + (selected.chunk ? "\nChunk: " + selected.chunk : "");
+canvas.addEventListener("click", event => {
+    if (dragged) {
+        dragged = false;
+        return;
+    }
+    inspect(event);
+    commandPixel = pixelCoordinates(event);
+    if (blockMapping) showCommands(...commandPixel);
+});
+async function copyText(text) {
     try {
-        await navigator.clipboard.writeText(details);
+        await navigator.clipboard.writeText(text);
+        return true;
     } catch {
         const input = document.createElement("textarea");
-        input.value = details;
+        input.value = text;
         viewer.append(input);
         input.select();
         const copied = document.execCommand("copy");
         input.remove();
-        if (!copied) {
-            copy.textContent = "Copy failed";
-            return;
-        }
+        return copied;
     }
-    copy.textContent = "Copied";
+}
+copy.addEventListener("click", async () => {
+    const details = "Biome ID: " + selected.id + "\nSeed: " + selected.seed + (selected.chunk ? "\nChunk: " + selected.chunk : "");
+    const copied = await copyText(details);
+    document.getElementById("copy-label").textContent = copied ? "Copied" : "Copy failed";
+    if (copied) copy.querySelector("svg").replaceWith(document.getElementById("check-icon").content.cloneNode(true));
 });
-document.getElementById("download").addEventListener("click", () => {
-    const link = document.createElement("a");
-    link.href = canvas.toDataURL("image/png");
-    link.download = selected.file;
-    viewer.append(link);
-    link.click();
-    link.remove();
+document.getElementById("download-picker").addEventListener("click", event => {
+    const button = event.target.closest("[data-scale]");
+    if (!button) return;
+    const scale = Number(button.dataset.scale);
+    document.getElementById("download-picker").hidePopover();
+    const output = document.createElement("canvas");
+    output.width = canvas.width * scale;
+    output.height = canvas.height * scale;
+    const ctx = output.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(canvas, 0, 0, output.width, output.height);
+    const filename = scale === 1 ? selected.file : selected.file.replace(/\.png$/, "-" + scale + "x.png");
+    output.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        viewer.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, "image/png");
+});
+window.addEventListener("resize", () => {
+    if (viewer.open) {
+        fitMap();
+    }
 });
 document.getElementById("close").addEventListener("click", () => viewer.close());
-viewer.addEventListener("click", event => {
-    if (event.target !== viewer) return;
-    const rect = viewer.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
-        viewer.close();
-    }
-});
 filter();
 </script>
 </body>

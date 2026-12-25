@@ -8,16 +8,20 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 source, output = map(Path, argv[1:])
 images, labels, details = [], [], []
 seen = set()
-for file in sorted(source.glob("*--12345.png")):
+seen_biomes = set()
+for file in sorted(source.glob("*.png")):
+    name, biome_id, seed = file.stem.split("--")
+    if biome_id in seen_biomes:
+        continue
     image = Image.open(file).convert("RGB")
     key = image.size, image.tobytes()
     if key in seen:
         continue
     seen.add(key)
-    name, biome_id, _ = file.stem.split("--")
-    name, chunk = name.rsplit("_at_", 1) if name.startswith("natural_") else (name, "")
+    seen_biomes.add(biome_id)
+    name, chunk = name.rsplit("_at_", 1) if "_at_" in name else (name, "")
     images.append(image)
-    details.append("Seed 12345" + (f" · Chunk ({chunk})" if chunk else ""))
+    details.append(f"Seed {seed}" + (f" · Chunk ({chunk})" if chunk else ""))
     labels.append(f"{name.replace('_', ' ').title()} ({biome_id})")
 
 distances = {}

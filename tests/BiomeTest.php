@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace vanillagenerator\test;
 
 use Closure;
-use muqsit\vanillagenerator\generator\biomegrid\ConstantBiomeMapLayer;
-use muqsit\vanillagenerator\generator\biomegrid\utils\MapLayerPair;
 use muqsit\vanillagenerator\generator\nether\NetherGenerator;
 use muqsit\vanillagenerator\generator\overworld\OverworldGenerator;
 use Golem\Attribute\DataProvider;
@@ -31,14 +29,9 @@ final class BiomeTest extends TestCase{
 		return parent::setUp();
 	}
 
-	#[DataProvider("overworldBiomes")]
-	public function testOverworld(int $seed, int $biome, bool $accelerated) : void{
-		$this->testBiomes($seed, $biome, $accelerated, World::Y_MIN, fn($seed, $biome) => new OverworldGenerator($seed, "", MapLayerPair::sameResolution(new ConstantBiomeMapLayer($seed, $biome))));
-	}
-
 	/** @param list<int> $biomes */
-	#[DataProvider("naturalOverworldBiomes")]
-	public function testNaturalOverworld(int $seed, int $chunk_x, int $chunk_z, int $biome, array $biomes, bool $accelerated) : void{
+	#[DataProvider("overworldBiomes")]
+	public function testOverworld(int $seed, int $chunk_x, int $chunk_z, int $biome, array $biomes, bool $accelerated) : void{
 		$this->testBiomes($seed, $biome, $accelerated, World::Y_MIN, fn($seed) => new OverworldGenerator($seed, ""), $chunk_x, $chunk_z, $biomes);
 	}
 

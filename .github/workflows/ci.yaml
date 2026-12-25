@@ -316,9 +316,18 @@ jobs:
               with:
                   python-version: '3.12'
 
+            - name: Build gallery styles
+              run: |
+                  npm install --prefix "$RUNNER_TEMP/eye-candy-ui" --no-audit --no-fund --save-exact tailwindcss@4.1.18 @tailwindcss/cli@4.1.18 daisyui@5.5.5 lucide-static@0.562.0
+                  printf '@import "tailwindcss" source(none);\n@plugin "daisyui" { themes: light --default, black --prefersdark, dark; }\n@source "%s/.github/scripts/biome-grid.html";\n@source "%s/.github/scripts/biome-grid.py";\n' "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/eye-candy-ui/input.css"
+                  "$RUNNER_TEMP/eye-candy-ui/node_modules/.bin/tailwindcss" -i "$RUNNER_TEMP/eye-candy-ui/input.css" -o "$RUNNER_TEMP/biome-grid.css" --minify
+                  echo "VG_GALLERY_CSS=$RUNNER_TEMP/biome-grid.css" >> "$GITHUB_ENV"
+                  echo "VG_ICON_DIR=$RUNNER_TEMP/eye-candy-ui/node_modules/lucide-static/icons" >> "$GITHUB_ENV"
+
             - name: Build biome eye candy
               run: |
                   python -m pip install Pillow==13.0.0
+                  export VG_COMMIT_SHA="$(git rev-parse HEAD)"
                   python .github/scripts/biome-grid.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.html" &
                   grid_pid=$!
                   python .github/scripts/biome-animation.py "$RUNNER_TEMP/biome-snapshots" "$RUNNER_TEMP/eye-candy.webp"
