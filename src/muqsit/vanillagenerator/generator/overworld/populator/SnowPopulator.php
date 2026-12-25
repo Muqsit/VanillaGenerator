@@ -8,8 +8,11 @@ use muqsit\vanillagenerator\generator\overworld\biome\BiomeClimateManager;
 use muqsit\vanillagenerator\generator\Populator;
 use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
+use pocketmine\block\Leaves;
 use pocketmine\block\RuntimeBlockStateRegistry;
+use pocketmine\block\utils\SupportType;
 use pocketmine\block\VanillaBlocks;
+use pocketmine\math\Facing;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
@@ -32,27 +35,18 @@ class SnowPopulator implements Populator{
 				if($highest_y > 0 && $highest_y < $world_height - 1){
 					$y = $highest_y;
 					if(BiomeClimateManager::isSnowy($chunk->getBiomeId($x, 0, $z), $source_x + $x, $y, $source_z + $z)){
-						switch($states[$chunk->getBlockStateId($x, $y, $z)]->getTypeId()){
-							case BlockTypeIds::WATER:
+						$block = $states[$chunk->getBlockStateId($x, $y, $z)];
+						switch($block->getTypeId()){
 							case BlockTypeIds::SNOW:
 							case BlockTypeIds::SNOW_LAYER:
 							case BlockTypeIds::ICE:
 							case BlockTypeIds::PACKED_ICE:
-							case BlockTypeIds::DANDELION:
-							case BlockTypeIds::POPPY:
-							case BlockTypeIds::TALL_GRASS:
-							case BlockTypeIds::DOUBLE_TALLGRASS:
-							case BlockTypeIds::SUGARCANE:
-							case BlockTypeIds::LAVA:
 								break;
 							case BlockTypeIds::DIRT:
 								$chunk->setBlockStateId($x, $y, $z, $grass);
-								if($chunk->getBlockStateId($x, $y + 1, $z) === Block::EMPTY_STATE_ID){
-									$chunk->setBlockStateId($x, $y + 1, $z, $snow_layer);
-								}
-								break;
+								// fallthrough
 							default:
-								if($chunk->getBlockStateId($x, $y + 1, $z) === Block::EMPTY_STATE_ID){
+								if(($block instanceof Leaves || $block->getSupportType(Facing::UP) === SupportType::FULL) && $chunk->getBlockStateId($x, $y + 1, $z) === Block::EMPTY_STATE_ID){
 									$chunk->setBlockStateId($x, $y + 1, $z, $snow_layer);
 								}
 								break;
