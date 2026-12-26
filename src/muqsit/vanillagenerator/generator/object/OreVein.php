@@ -71,13 +71,16 @@ class OreVein extends TerrainObject{
 
 			for($x = $min_x; $x <= $max_x; ++$x){
 				// scale the center of x to the range [-1, 1] within the circle
-				$squared_normalized_x = self::normalizedSquaredCoordinate($origin_x, $radius_h, $x);
+				$squared_normalized_x = ($x + 0.5 - $origin_x) / $radius_h;
+				$squared_normalized_x *= $squared_normalized_x;
 				if($squared_normalized_x >= 1){
 					continue;
 				}
 				for($z = $min_z; $z <= $max_z; ++$z){
-					$squared_normalized_z = self::normalizedSquaredCoordinate($origin_z, $radius_h, $z);
-					if($squared_normalized_x + $squared_normalized_z >= 1){
+					$squared_normalized_z = ($z + 0.5 - $origin_z) / $radius_h;
+					$squared_normalized_z *= $squared_normalized_z;
+					$squared_normalized_xz = $squared_normalized_x + $squared_normalized_z;
+					if($squared_normalized_xz >= 1){
 						continue;
 					}
 					$cx = $x >> Chunk::COORD_BIT_SIZE;
@@ -93,7 +96,8 @@ class OreVein extends TerrainObject{
 					$block_x = $x & Chunk::COORD_MASK;
 					$block_z = $z & Chunk::COORD_MASK;
 					for($y = $min_y; $y <= $max_y; ++$y){
-						$squared_normalized_y = self::normalizedSquaredCoordinate($origin_y, $radius_v, $y);
+						$squared_normalized_y = ($y + 0.5 - $origin_y) / $radius_v;
+						$squared_normalized_y *= $squared_normalized_y;
 						if($squared_normalized_x + $squared_normalized_y + $squared_normalized_z >= 1){
 							continue;
 						}
