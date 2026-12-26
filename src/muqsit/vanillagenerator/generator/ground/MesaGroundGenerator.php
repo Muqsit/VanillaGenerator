@@ -103,17 +103,23 @@ class MesaGroundGenerator extends GroundGenerator{
 		$x &= Chunk::COORD_MASK;
 		$z &= Chunk::COORD_MASK;
 
+		$random->skip(251);
 		for($y = 255; $y >= 0;){
 			$sub_chunk = $chunk->getSubChunk($y >> SubChunk::COORD_BIT_SIZE);
 			$layer = $sub_chunk->getBlockLayers()[0] ?? null;
 			$empty = $sub_chunk->getEmptyBlockId();
+			if($layer === null && $empty === Block::EMPTY_STATE_ID && $y - SubChunk::COORD_MASK >= max(5, (int) $bryce_canyon_height)){
+				$deep = -1;
+				$y -= SubChunk::EDGE_LENGTH;
+				continue;
+			}
 			for($local_y = $y & SubChunk::COORD_MASK; $local_y >= 0; --$local_y, --$y){
 				$mat_id = $layer?->get($x, $local_y, $z) ?? $empty;
 				if($y < (int) $bryce_canyon_height && $mat_id === Block::EMPTY_STATE_ID){
 					$chunk->setBlockStateId($x, $y, $z, $stone);
 					$mat_id = $stone;
 				}
-				if($y <= $random->nextBoundedInt(5)){
+				if($y < 5 && $y <= $random->nextBoundedInt(5)){
 					$chunk->setBlockStateId($x, $y, $z, $bedrock);
 				}elseif($mat_id === Block::EMPTY_STATE_ID){
 					$deep = -1;
