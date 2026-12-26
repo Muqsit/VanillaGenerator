@@ -13,6 +13,7 @@ use pocketmine\block\Water;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use pocketmine\world\format\SubChunk;
 use function hrtime;
 use function number_format;
 
@@ -87,44 +88,49 @@ class GroundGenerator{
 			}
 		}
 
-		for($y = 255; $y >= 0; --$y){
-			if($y <= $random->nextBoundedInt($this->bedrock_roughness)){
-				$chunk->setBlockStateId($block_x, $y, $block_z, $bedrock);
-			}else{
-				$mat_state = $chunk->getBlockStateId($block_x, $y, $block_z);
-				if($mat_state === Block::EMPTY_STATE_ID){
-					$deep = -1;
-				}elseif($mat_state === $stone){
-					if($deep === -1){
-						if($y >= $sea_level - 5 && $y <= $sea_level){
-							$top_mat = $top_mat_initial;
-							$ground_mat = $ground_mat_initial;
-							$ground_mat_id = $ground_mat_id_initial;
-						}
+		for($y = 255; $y >= 0;){
+			$sub_chunk = $chunk->getSubChunk($y >> SubChunk::COORD_BIT_SIZE);
+			$layer = $sub_chunk->getBlockLayers()[0] ?? null;
+			$empty = $sub_chunk->getEmptyBlockId();
+			for($local_y = SubChunk::COORD_MASK; $local_y >= 0; --$local_y, --$y){
+				if($y <= $random->nextBoundedInt($this->bedrock_roughness)){
+					$chunk->setBlockStateId($block_x, $y, $block_z, $bedrock);
+				}else{
+					$mat_state = $layer?->get($block_x, $local_y, $block_z) ?? $empty;
+					if($mat_state === Block::EMPTY_STATE_ID){
+						$deep = -1;
+					}elseif($mat_state === $stone){
+						if($deep === -1){
+							if($y >= $sea_level - 5 && $y <= $sea_level){
+								$top_mat = $top_mat_initial;
+								$ground_mat = $ground_mat_initial;
+								$ground_mat_id = $ground_mat_id_initial;
+							}
 
-						$deep = $surface_height;
-						if($y >= $sea_level - 2){
-							$chunk->setBlockStateId($block_x, $y, $block_z, $top_mat);
-						}elseif($y < $sea_level - 8 - $surface_height){
-							$top_mat = Block::EMPTY_STATE_ID;
-							$ground_mat = $stone;
-							$ground_mat_id = BlockTypeIds::STONE;
-							$chunk->setBlockStateId($block_x, $y, $block_z, $gravel);
-						}else{
+							$deep = $surface_height;
+							if($y >= $sea_level - 2){
+								$chunk->setBlockStateId($block_x, $y, $block_z, $top_mat);
+							}elseif($y < $sea_level - 8 - $surface_height){
+								$top_mat = Block::EMPTY_STATE_ID;
+								$ground_mat = $stone;
+								$ground_mat_id = BlockTypeIds::STONE;
+								$chunk->setBlockStateId($block_x, $y, $block_z, $gravel);
+							}else{
+								$chunk->setBlockStateId($block_x, $y, $block_z, $ground_mat);
+							}
+						}elseif($deep > 0){
+							--$deep;
 							$chunk->setBlockStateId($block_x, $y, $block_z, $ground_mat);
-						}
-					}elseif($deep > 0){
-						--$deep;
-						$chunk->setBlockStateId($block_x, $y, $block_z, $ground_mat);
 
-						if($deep === 0 && $ground_mat_id === BlockTypeIds::SAND){
-							$deep = $random->nextBoundedInt(4) + max(0, $y - $sea_level - 1);
-							$ground_mat = $sandstone;
-							$ground_mat_id = BlockTypeIds::SANDSTONE;
+							if($deep === 0 && $ground_mat_id === BlockTypeIds::SAND){
+								$deep = $random->nextBoundedInt(4) + max(0, $y - $sea_level - 1);
+								$ground_mat = $sandstone;
+								$ground_mat_id = BlockTypeIds::SANDSTONE;
+							}
 						}
+					}elseif(isset($water[$mat_state]) && $y === $sea_level - 2 && BiomeClimateManager::isCold($biome, $chunk_x, $y, $chunk_z)){
+						$chunk->setBlockStateId($block_x, $y, $block_z, $ice);
 					}
-				}elseif(isset($water[$mat_state]) && $y === $sea_level - 2 && BiomeClimateManager::isCold($biome, $chunk_x, $y, $chunk_z)){
-					$chunk->setBlockStateId($block_x, $y, $block_z, $ice);
 				}
 			}
 		}
