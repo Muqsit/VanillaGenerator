@@ -206,18 +206,22 @@ class OverworldGenerator extends VanillaGenerator{
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 
 		for($i = 0; $i < 5 - 1; ++$i){
+			$x_base = $i << 2;
 			for($j = 0; $j < 5 - 1; ++$j){
+				$z_base = $j << 2;
+				$base = ($j << 3) | $i;
 				for($k = 0; $k < 33 - 1; ++$k){
+					$index = ($k << 6) | $base;
 					// 2x2 grid
-					$d1 = $density[self::densityHash($i, $j, $k)];
-					$d2 = $density[self::densityHash($i + 1, $j, $k)];
-					$d3 = $density[self::densityHash($i, $j + 1, $k)];
-					$d4 = $density[self::densityHash($i + 1, $j + 1, $k)];
+					$d1 = $density[$index];
+					$d2 = $density[$index + 1];
+					$d3 = $density[$index + 8];
+					$d4 = $density[$index + 9];
 					// 2x2 grid (row above)
-					$d5 = ($density[self::densityHash($i, $j, $k + 1)] - $d1) / 8;
-					$d6 = ($density[self::densityHash($i + 1, $j, $k + 1)] - $d2) / 8;
-					$d7 = ($density[self::densityHash($i, $j + 1, $k + 1)] - $d3) / 8;
-					$d8 = ($density[self::densityHash($i + 1, $j + 1, $k + 1)] - $d4) / 8;
+					$d5 = ($density[$index + 64] - $d1) / 8;
+					$d6 = ($density[$index + 65] - $d2) / 8;
+					$d7 = ($density[$index + 72] - $d3) / 8;
+					$d8 = ($density[$index + 73] - $d4) / 8;
 					for($l = 0; $l < 8; ++$l){
 						$d9 = $d1;
 						$d10 = $d3;
@@ -226,26 +230,29 @@ class OverworldGenerator extends VanillaGenerator{
 						$y_block_pos = $y_pos & 0xf;
 						$sub_chunk = $chunk->getSubChunk($y_pos >> Chunk::COORD_BIT_SIZE);
 						$still_water_flag = $y_pos < $sea_level - 1;
+						$step_x = ($d2 - $d1) / 4;
+						$step_z = ($d4 - $d3) / 4;
 
 						for($m = 0; $m < 4; ++$m){
 							$dens = $d9;
+							$step = ($d10 - $d9) / 4;
 							for($n = 0; $n < 4; ++$n){
 								// density above the offset is ground. anything else is air (or water below sea level)
 								if($dens > $density_offset){
-									$sub_chunk->setBlockStateId($m + ($i << 2), $y_block_pos, $n + ($j << 2), $stone);
+									$sub_chunk->setBlockStateId($m + $x_base, $y_block_pos, $n + $z_base, $stone);
 								}elseif($still_water_flag){
-									$sub_chunk->setBlockStateId($m + ($i << 2), $y_block_pos, $n + ($j << 2), $still_water);
+									$sub_chunk->setBlockStateId($m + $x_base, $y_block_pos, $n + $z_base, $still_water);
 								}
 
 								// interpolation along z
-								$dens += ($d10 - $d9) / 4;
+								$dens += $step;
 							}
 
 							// interpolation along x
-							$d9 += ($d2 - $d1) / 4;
+							$d9 += $step_x;
 
 							// interpolate along z
-							$d10 += ($d4 - $d3) / 4;
+							$d10 += $step_z;
 						}
 
 						// interpolation along y
