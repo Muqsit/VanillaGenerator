@@ -89,15 +89,20 @@ abstract class MapLayer{
 
 	private Random $random;
 	private int $seed;
+	private int $seed_x;
+	private int $seed_z;
 
 	public function __construct(int $seed){
 		$this->random = new Random();
 		$this->seed = $seed;
+		$random = clone $this->random;
+		$random->setSeed($seed);
+		$this->seed_x = $random->nextInt();
+		$this->seed_z = $random->nextInt();
 	}
 
 	public function setCoordsSeed(int $x, int $z) : void{
-		$this->random->setSeed($this->seed);
-		$this->random->setSeed($x * $this->random->nextInt() + $z * $this->random->nextInt() ^ $this->seed);
+		$this->random->setSeed($x * $this->seed_x + $z * $this->seed_z ^ $this->seed);
 	}
 
 	public function nextInt(int $max) : int{
