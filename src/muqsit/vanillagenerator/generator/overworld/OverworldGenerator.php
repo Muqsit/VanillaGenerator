@@ -155,7 +155,7 @@ class OverworldGenerator extends VanillaGenerator{
 		$random = $this->random;
 		if($this->noise_accelerator !== null){
 			try{
-				$random = new BufferedRandom($random->getSeed(), $this->noise_accelerator->randomWords($random, 131_328));
+				$random = new BufferedRandom($random->getSeed(), $this->noise_accelerator->randomWords($random, 67_584));
 			}catch(RuntimeException $e){
 				VanillaGenerator::logger()->warning("Noise accelerator failed, falling back to native implementation: {$e->getMessage()}");
 				$this->noise_accelerator = null;
