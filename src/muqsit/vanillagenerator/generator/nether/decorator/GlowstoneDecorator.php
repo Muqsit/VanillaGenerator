@@ -9,14 +9,13 @@ use muqsit\vanillagenerator\generator\Decorator;
 use pocketmine\block\Block;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\math\Facing;
-use pocketmine\math\Vector3;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
 
 class GlowstoneDecorator extends Decorator{
 
-	private const SIDES = [Facing::EAST, Facing::WEST, Facing::DOWN, Facing::UP, Facing::SOUTH, Facing::NORTH];
+	private const SIDES = [Facing::OFFSET[Facing::EAST], Facing::OFFSET[Facing::WEST], Facing::OFFSET[Facing::DOWN], Facing::OFFSET[Facing::UP], Facing::OFFSET[Facing::SOUTH], Facing::OFFSET[Facing::NORTH]];
 
 	public function __construct(
 		private bool $variable_amount = false
@@ -59,13 +58,14 @@ class GlowstoneDecorator extends Decorator{
 				}
 
 				$glowstone_block_count = 0;
-				$vector = new Vector3($x, $y, $z);
-				foreach(self::SIDES as $face){
-					$pos = $vector->getSide($face);
-					$adjacent_x = (int) $pos->x;
-					$adjacent_z = (int) $pos->z;
-					$adjacent_chunk = $world->getChunk($adjacent_x >> Chunk::COORD_BIT_SIZE, $adjacent_z >> Chunk::COORD_BIT_SIZE);
-					if($adjacent_chunk->getBlockStateId($adjacent_x & Chunk::COORD_MASK, (int) $pos->y, $adjacent_z & Chunk::COORD_MASK) === $glowstone){
+				foreach(self::SIDES as [$dx, $dy, $dz]){
+					$adjacent_x = $block_x + $dx;
+					$adjacent_z = $block_z + $dz;
+					$adjacent_chunk = $target_chunk;
+					if(($adjacent_x & Chunk::COORD_MASK) !== $adjacent_x || ($adjacent_z & Chunk::COORD_MASK) !== $adjacent_z){
+						$adjacent_chunk = $world->getChunk(($x + $dx) >> Chunk::COORD_BIT_SIZE, ($z + $dz) >> Chunk::COORD_BIT_SIZE);
+					}
+					if($adjacent_chunk->getBlockStateId($adjacent_x & Chunk::COORD_MASK, $y + $dy, $adjacent_z & Chunk::COORD_MASK) === $glowstone){
 						if(++$glowstone_block_count > 1){
 							break;
 						}
