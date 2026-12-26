@@ -28,10 +28,18 @@ use muqsit\vanillagenerator\generator\utils\preset\SimpleGeneratorPreset;
 use muqsit\vanillagenerator\generator\utils\WorldOctaves;
 use muqsit\vanillagenerator\generator\VanillaBiomeGrid;
 use muqsit\vanillagenerator\generator\VanillaGenerator;
+use pocketmine\block\Block;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use pocketmine\world\format\PalettedBlockArray;
+use pocketmine\world\format\SubChunk;
+use function abs;
+use function intdiv;
+use function max;
+use function min;
+use const PHP_FLOAT_EPSILON;
 
 /**
  * @extends VanillaGenerator<WorldOctaves<PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, SimplexOctaveGenerator>>
@@ -205,12 +213,36 @@ class OverworldGenerator extends VanillaGenerator{
 		/** @var Chunk $chunk */
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 
+		$margin = max(abs(min($density)), abs(max($density))) * PHP_FLOAT_EPSILON * 128.0;
+		$planes = [];
+		foreach($density as $index => $value){
+			$k = intdiv($index, 64);
+			$sign = $value > $density_offset + $margin ? 1 : ($value < $density_offset - $margin ? -1 : 0);
+			$planes[$k] = ($planes[$k] ?? $sign) === $sign ? $sign : 0;
+		}
+		$uniform = [];
+		for($sy = 0, $k = 0; $sy < 16; ++$sy, $k += 2){
+			$sign = $planes[$k];
+			if($sign !== $planes[$k + 1] || $sign !== $planes[$k + 2]){
+				continue;
+			}
+			if($sign === 1){
+				$chunk->setSubChunk($sy, new SubChunk(Block::EMPTY_STATE_ID, [new PalettedBlockArray($stone)], $chunk->getSubChunk($sy)->getBiomeArray()));
+			}elseif($sign !== -1 || $sy * SubChunk::EDGE_LENGTH < $sea_level - 1){
+				continue;
+			}
+			$uniform[$sy] = true;
+		}
+
 		for($i = 0; $i < 5 - 1; ++$i){
 			$x_base = $i << 2;
 			for($j = 0; $j < 5 - 1; ++$j){
 				$z_base = $j << 2;
 				$base = ($j << 3) | $i;
 				for($k = 0; $k < 33 - 1; ++$k){
+					if(isset($uniform[$k >> 1])){
+						continue;
+					}
 					$index = ($k << 6) | $base;
 					// 2x2 grid
 					$d1 = $density[$index];
