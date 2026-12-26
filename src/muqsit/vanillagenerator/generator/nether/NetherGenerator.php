@@ -242,7 +242,7 @@ class NetherGenerator extends VanillaGenerator{
 		return $density;
 	}
 
-	public function generateTerrainColumn(ChunkManager $world, Random $random, int $x, int $z, float $surface_noise, float $soul_sand_noise, float $grave_noise) : void{
+	public function generateTerrainColumn(ChunkManager $world, BufferedRandom $random, int $x, int $z, float $surface_noise, float $soul_sand_noise, float $grave_noise) : void{
 		$soul_sand = $soul_sand_noise + $random->nextFloat() * 0.2 > 0;
 		$gravel = $grave_noise + $random->nextFloat() * 0.2 > 0;
 
@@ -264,12 +264,23 @@ class NetherGenerator extends VanillaGenerator{
 		$chunk_block_x = $x & Chunk::COORD_MASK;
 		$chunk_block_z = $z & Chunk::COORD_MASK;
 
+		$can_skip = $this->bedrock_roughness > 0;
 		for($y = $world_height_m1; $y >= 0;){
 			$sub_chunk = $chunk->getSubChunk($y >> SubChunk::COORD_BIT_SIZE);
 			$layer = $sub_chunk->getBlockLayers()[0] ?? null;
 			$empty = $sub_chunk->getEmptyBlockId();
-			for($local_y = $y & SubChunk::COORD_MASK; $local_y >= 0; --$local_y, --$y){
-				if($y <= $random->nextBoundedInt($this->bedrock_roughness) || $y >= $world_height_m1 - $random->nextBoundedInt($this->bedrock_roughness)){
+			$local_y = $y & SubChunk::COORD_MASK;
+			$middle = $can_skip && $y <= $world_height_m1 - $this->bedrock_roughness && $y - $local_y >= $this->bedrock_roughness;
+			if($middle){
+				$random->skip(($local_y + 1) * 2);
+				if($layer === null && $empty === Block::EMPTY_STATE_ID){
+					$deep = -1;
+					$y -= $local_y + 1;
+					continue;
+				}
+			}
+			for(; $local_y >= 0; --$local_y, --$y){
+				if(!$middle && ($y <= $random->nextBoundedInt($this->bedrock_roughness) || $y >= $world_height_m1 - $random->nextBoundedInt($this->bedrock_roughness))){
 					$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $block_bedrock);
 					continue;
 				}
