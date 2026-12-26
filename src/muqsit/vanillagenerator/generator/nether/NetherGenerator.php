@@ -19,6 +19,7 @@ use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use pocketmine\world\format\SubChunk;
 
 /**
  * @extends VanillaGenerator<NetherWorldOctaves<PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator>>
@@ -263,41 +264,46 @@ class NetherGenerator extends VanillaGenerator{
 		$chunk_block_x = $x & Chunk::COORD_MASK;
 		$chunk_block_z = $z & Chunk::COORD_MASK;
 
-		for($y = $world_height_m1; $y >= 0; --$y){
-			if($y <= $random->nextBoundedInt($this->bedrock_roughness) || $y >= $world_height_m1 - $random->nextBoundedInt($this->bedrock_roughness)){
-				$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $block_bedrock);
-				continue;
-			}
-			$mat = $chunk->getBlockStateId($chunk_block_x, $y, $chunk_block_z);
-			if($mat === Block::EMPTY_STATE_ID){
-				$deep = -1;
-			}elseif($mat === $block_nether_rack){
-				if($deep === -1){
-					if($surface_height <= 0){
-						$top_mat = Block::EMPTY_STATE_ID;
-						$ground_mat = $block_nether_rack;
-					}elseif($y >= 60 && $y <= 65){
-						$top_mat = $block_nether_rack;
-						$ground_mat = $block_nether_rack;
-						if($gravel){
-							$top_mat = $block_gravel;
+		for($y = $world_height_m1; $y >= 0;){
+			$sub_chunk = $chunk->getSubChunk($y >> SubChunk::COORD_BIT_SIZE);
+			$layer = $sub_chunk->getBlockLayers()[0] ?? null;
+			$empty = $sub_chunk->getEmptyBlockId();
+			for($local_y = $y & SubChunk::COORD_MASK; $local_y >= 0; --$local_y, --$y){
+				if($y <= $random->nextBoundedInt($this->bedrock_roughness) || $y >= $world_height_m1 - $random->nextBoundedInt($this->bedrock_roughness)){
+					$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $block_bedrock);
+					continue;
+				}
+				$mat = $layer?->get($chunk_block_x, $local_y, $chunk_block_z) ?? $empty;
+				if($mat === Block::EMPTY_STATE_ID){
+					$deep = -1;
+				}elseif($mat === $block_nether_rack){
+					if($deep === -1){
+						if($surface_height <= 0){
+							$top_mat = Block::EMPTY_STATE_ID;
 							$ground_mat = $block_nether_rack;
+						}elseif($y >= 60 && $y <= 65){
+							$top_mat = $block_nether_rack;
+							$ground_mat = $block_nether_rack;
+							if($gravel){
+								$top_mat = $block_gravel;
+								$ground_mat = $block_nether_rack;
+							}
+							if($soul_sand){
+								$top_mat = $block_soul_sand;
+								$ground_mat = $block_soul_sand;
+							}
 						}
-						if($soul_sand){
-							$top_mat = $block_soul_sand;
-							$ground_mat = $block_soul_sand;
-						}
-					}
 
-					$deep = $surface_height;
-					if($y >= 63){
-						$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $top_mat);
-					}else{
+						$deep = $surface_height;
+						if($y >= 63){
+							$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $top_mat);
+						}else{
+							$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $ground_mat);
+						}
+					}elseif($deep > 0){
+						--$deep;
 						$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $ground_mat);
 					}
-				}elseif($deep > 0){
-					--$deep;
-					$chunk->setBlockStateId($chunk_block_x, $y, $chunk_block_z, $ground_mat);
 				}
 			}
 		}
