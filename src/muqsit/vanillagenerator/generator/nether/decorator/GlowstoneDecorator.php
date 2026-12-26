@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\nether\decorator;
 
+use muqsit\vanillagenerator\BufferedRandom;
 use muqsit\vanillagenerator\generator\Decorator;
 use pocketmine\block\Block;
-use pocketmine\block\BlockTypeIds;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\math\Facing;
 use pocketmine\math\Vector3;
@@ -46,12 +46,15 @@ class GlowstoneDecorator extends Decorator{
 			$source_x = ($chunk_x << Chunk::COORD_BIT_SIZE) + $x;
 			$source_z = ($chunk_z << Chunk::COORD_BIT_SIZE) + $z;
 
+			$buffered_random = new BufferedRandom($random, 7_500);
 			for($j = 0; $j < 1500; ++$j){
-				$x = $source_x + $random->nextBoundedInt(8) - $random->nextBoundedInt(8);
-				$z = $source_z + $random->nextBoundedInt(8) - $random->nextBoundedInt(8);
-				$y = $source_y - $random->nextBoundedInt(12);
-				$block = $world->getBlockAt($x, $y, $z);
-				if($block->getTypeId() !== BlockTypeIds::AIR){
+				$x = $source_x + $buffered_random->nextBoundedInt(8) - $buffered_random->nextBoundedInt(8);
+				$z = $source_z + $buffered_random->nextBoundedInt(8) - $buffered_random->nextBoundedInt(8);
+				$y = $source_y - $buffered_random->nextBoundedInt(12);
+				$target_chunk = $world->getChunk($x >> Chunk::COORD_BIT_SIZE, $z >> Chunk::COORD_BIT_SIZE);
+				$block_x = $x & Chunk::COORD_MASK;
+				$block_z = $z & Chunk::COORD_MASK;
+				if($target_chunk->getBlockStateId($block_x, $y, $block_z) !== Block::EMPTY_STATE_ID){
 					continue;
 				}
 
@@ -59,15 +62,21 @@ class GlowstoneDecorator extends Decorator{
 				$vector = new Vector3($x, $y, $z);
 				foreach(self::SIDES as $face){
 					$pos = $vector->getSide($face);
-					if($world->getBlockAt($pos->x, $pos->y, $pos->z)->getTypeId() === BlockTypeIds::GLOWSTONE){
-						++$glowstone_block_count;
+					$adjacent_x = (int) $pos->x;
+					$adjacent_z = (int) $pos->z;
+					$adjacent_chunk = $world->getChunk($adjacent_x >> Chunk::COORD_BIT_SIZE, $adjacent_z >> Chunk::COORD_BIT_SIZE);
+					if($adjacent_chunk->getBlockStateId($adjacent_x & Chunk::COORD_MASK, (int) $pos->y, $adjacent_z & Chunk::COORD_MASK) === $glowstone){
+						if(++$glowstone_block_count > 1){
+							break;
+						}
 					}
 				}
 
 				if($glowstone_block_count === 1){
-					$world->setBlockAt($x, $y, $z, VanillaBlocks::GLOWSTONE());
+					$target_chunk->setBlockStateId($block_x, $y, $block_z, $glowstone);
 				}
 			}
+			$buffered_random->sync();
 		}
 	}
 }
