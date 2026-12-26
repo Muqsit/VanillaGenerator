@@ -50,6 +50,8 @@ class OreVein extends TerrainObject{
 		$dy1 = $source_y + $random->nextBoundedInt(3) - 2;
 		$dy2 = $source_y + $random->nextBoundedInt(3) - 2;
 		$succeeded = false;
+		$chunk_x = $chunk_z = null;
+		$chunk = null;
 		for($i = 0; $i < $this->amount; ++$i){
 			$origin_x = $dx1 + ($dx2 - $dx1) * $i / $this->amount;
 			$origin_y = $dy1 + ($dy2 - $dy1) * $i / $this->amount;
@@ -78,7 +80,13 @@ class OreVein extends TerrainObject{
 					if($squared_normalized_x + $squared_normalized_z >= 1){
 						continue;
 					}
-					$chunk = $world->getChunk($x >> Chunk::COORD_BIT_SIZE, $z >> Chunk::COORD_BIT_SIZE);
+					$cx = $x >> Chunk::COORD_BIT_SIZE;
+					$cz = $z >> Chunk::COORD_BIT_SIZE;
+					if($cx !== $chunk_x || $cz !== $chunk_z){
+						$chunk_x = $cx;
+						$chunk_z = $cz;
+						$chunk = $world->getChunk($cx, $cz);
+					}
 					if($chunk === null){
 						continue;
 					}
