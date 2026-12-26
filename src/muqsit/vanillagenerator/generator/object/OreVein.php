@@ -7,6 +7,7 @@ namespace muqsit\vanillagenerator\generator\object;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use pocketmine\world\format\SubChunk;
 
 class OreVein extends TerrainObject{
 
@@ -50,7 +51,8 @@ class OreVein extends TerrainObject{
 		$dy1 = $source_y + $random->nextBoundedInt(3) - 2;
 		$dy2 = $source_y + $random->nextBoundedInt(3) - 2;
 		$succeeded = false;
-		$chunk_x = $chunk_z = null;
+		$chunk_x = $chunk_z = $sub_chunk_y = null;
+		$sub_chunk = $layer = $empty = null;
 		$chunk = null;
 		for($i = 0; $i < $this->amount; ++$i){
 			$origin_x = $dx1 + ($dx2 - $dx1) * $i / $this->amount;
@@ -89,6 +91,7 @@ class OreVein extends TerrainObject{
 						$chunk_x = $cx;
 						$chunk_z = $cz;
 						$chunk = $world->getChunk($cx, $cz);
+						$sub_chunk_y = null;
 					}
 					if($chunk === null){
 						continue;
@@ -101,8 +104,16 @@ class OreVein extends TerrainObject{
 						if($squared_normalized_x + $squared_normalized_y + $squared_normalized_z >= 1){
 							continue;
 						}
-						if($chunk->getBlockStateId($block_x, $y, $block_z) === $this->target_type){
+						$sy = $y >> SubChunk::COORD_BIT_SIZE;
+						if($sy !== $sub_chunk_y){
+							$sub_chunk_y = $sy;
+							$sub_chunk = $chunk->getSubChunk($sy);
+							$layer = $sub_chunk->getBlockLayers()[0] ?? null;
+							$empty = $sub_chunk->getEmptyBlockId();
+						}
+						if(($layer?->get($block_x, $y & SubChunk::COORD_MASK, $block_z) ?? $empty) === $this->target_type){
 							$chunk->setBlockStateId($block_x, $y, $block_z, $this->type);
+							$layer ??= $sub_chunk->getBlockLayers()[0] ?? null;
 							$succeeded = true;
 						}
 					}
