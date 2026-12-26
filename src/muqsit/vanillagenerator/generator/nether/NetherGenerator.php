@@ -19,7 +19,6 @@ use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
-use RuntimeException;
 
 /**
  * @extends VanillaGenerator<NetherWorldOctaves<PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator>>
@@ -85,24 +84,14 @@ class NetherGenerator extends VanillaGenerator{
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 
 		GeneratorUtils::setBiomePalette($chunk, $biomes->palette, $world->getMinY() >> Chunk::COORD_BIT_SIZE, $world->getMaxY() >> Chunk::COORD_BIT_SIZE);
-		$random = $this->random;
-		if($this->noise_accelerator !== null){
-			try{
-				$random = new BufferedRandom($random->getSeed(), $this->noise_accelerator->randomWords($random, 66_304));
-			}catch(RuntimeException $e){
-				VanillaGenerator::logger()->warning("Noise accelerator failed, falling back to native implementation: {$e->getMessage()}");
-				$this->noise_accelerator = null;
-			}
-		}
+		$random = new BufferedRandom($this->random, 66_304);
 		for($x = 0; $x < 16; ++$x){
 			for($z = 0; $z < 16; ++$z){
 				$h = $x | $z << Chunk::COORD_BIT_SIZE;
 				$this->generateTerrainColumn($world, $random, $cx + $x, $cz + $z, $surface_noise[$h], $soul_sand_noise[$h], $grave_noise[$h]);
 			}
 		}
-		if($random instanceof BufferedRandom){
-			$random->sync($this->random);
-		}
+		$random->sync();
 	}
 
 	protected function createWorldOctaves() : NetherWorldOctaves{

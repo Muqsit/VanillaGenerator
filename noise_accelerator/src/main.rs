@@ -1,4 +1,4 @@
-const PROTOCOL_VERSION: u32 = 10004;
+const PROTOCOL_VERSION: u32 = 10005;
 
 use std::io::{self, Read, Write};
 use std::net::TcpListener;
@@ -163,8 +163,6 @@ fn handle(mut socket: impl Read + Write) -> io::Result<()> {
     let mut response = vec![0u8; values.len() * 8];
     let mut opcode = [0; 1];
     let mut request = [0; 16];
-    let mut random_request = [0; 36];
-    let mut random_response = Vec::new();
 
     loop {
         match socket.read_exact(&mut opcode) {
@@ -191,27 +189,6 @@ fn handle(mut socket: impl Read + Write) -> io::Result<()> {
                     bytes.copy_from_slice(&value.to_le_bytes());
                 }
                 socket.write_all(&response)?;
-            }
-            1 => {
-                socket.read_exact(&mut random_request)?;
-                let mut x = i64::from_le_bytes(random_request[..8].try_into().unwrap());
-                let mut y = i64::from_le_bytes(random_request[8..16].try_into().unwrap());
-                let mut z = i64::from_le_bytes(random_request[16..24].try_into().unwrap());
-                let mut w = i64::from_le_bytes(random_request[24..32].try_into().unwrap());
-                let count = u32::from_le_bytes(random_request[32..].try_into().unwrap()) as usize;
-                if count > 131_328 {
-                    return Err(io::Error::new(io::ErrorKind::InvalidData, "RNG batch too large"));
-                }
-                random_response.resize(count * 4, 0);
-                for bytes in random_response.chunks_exact_mut(4) {
-                    let t = ((x as u64) ^ ((x as u64) << 11)) & 0xffffffff;
-                    x = y;
-                    y = z;
-                    z = w;
-                    w = ((w as u64 ^ (((w >> 19) as u64) & 0x7fffffff) ^ (t ^ ((t >> 8) & 0x7fffffff))) & 0xffffffff) as i64;
-                    bytes.copy_from_slice(&(w as u32).to_le_bytes());
-                }
-                socket.write_all(&random_response)?;
             }
             _ => return Err(io::Error::new(io::ErrorKind::InvalidData, "Unknown command")),
         }

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\overworld;
 
-use muqsit\vanillagenerator\generator\Environment;
+use muqsit\vanillagenerator\BufferedRandom;
 use muqsit\vanillagenerator\generator\biomegrid\utils\MapLayerPair;
+use muqsit\vanillagenerator\generator\Environment;
 use muqsit\vanillagenerator\generator\ground\DirtAndStonePatchGroundGenerator;
 use muqsit\vanillagenerator\generator\ground\DirtPatchGroundGenerator;
 use muqsit\vanillagenerator\generator\ground\GravelPatchGroundGenerator;
@@ -27,13 +28,10 @@ use muqsit\vanillagenerator\generator\utils\preset\SimpleGeneratorPreset;
 use muqsit\vanillagenerator\generator\utils\WorldOctaves;
 use muqsit\vanillagenerator\generator\VanillaBiomeGrid;
 use muqsit\vanillagenerator\generator\VanillaGenerator;
-use muqsit\vanillagenerator\BufferedRandom;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
-use RuntimeException;
-use function assert;
 
 /**
  * @extends VanillaGenerator<WorldOctaves<PerlinOctaveGenerator, PerlinOctaveGenerator, PerlinOctaveGenerator, SimplexOctaveGenerator>>
@@ -152,24 +150,14 @@ class OverworldGenerator extends VanillaGenerator{
 		$chunk = $world->getChunk($chunk_x, $chunk_z);
 
 		GeneratorUtils::setBiomePalette($chunk, $grid->palette);
-		$random = $this->random;
-		if($this->noise_accelerator !== null){
-			try{
-				$random = new BufferedRandom($random->getSeed(), $this->noise_accelerator->randomWords($random, 67_584));
-			}catch(RuntimeException $e){
-				VanillaGenerator::logger()->warning("Noise accelerator failed, falling back to native implementation: {$e->getMessage()}");
-				$this->noise_accelerator = null;
-			}
-		}
+		$random = new BufferedRandom($this->random, 67_584);
 		for($x = 0; $x < $size_x; ++$x){
 			for($z = 0; $z < $size_z; ++$z){
 				$id = $grid->getBiome($x, $z);
 				(self::$GROUND_MAP[$id] ?? $this->ground_gen)->generateTerrainColumn($world, $random, $cx + $x, $cz + $z, $id, $surface_noise[$x | $z << Chunk::COORD_BIT_SIZE]);
 			}
 		}
-		if($random instanceof BufferedRandom){
-			$random->sync($this->random);
-		}
+		$random->sync();
 	}
 
 	protected function createWorldOctaves() : WorldOctaves{

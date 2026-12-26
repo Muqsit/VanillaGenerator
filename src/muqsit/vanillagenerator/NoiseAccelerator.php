@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace muqsit\vanillagenerator;
 
 use muqsit\vanillagenerator\generator\noise\glowstone\PerlinOctaveGenerator;
-use pocketmine\utils\Random;
 use RuntimeException;
 use function array_chunk;
 use function count;
@@ -57,14 +56,6 @@ final class NoiseAccelerator{
 	public function sample(float $x, float $z) : array{
 		$this->send("\x00" . pack("e2", $x, $z));
 		return array_chunk(unpack("e*", $this->readExact(3 * $this->sample_count * 8)), $this->sample_count);
-	}
-
-	/** @return array<int, int> */
-	public function randomWords(Random $random, int $count) : array{
-		static $_sync = fn() => [$this->x, $this->y, $this->z, $this->w];
-		[$x, $y, $z, $w] = $_sync->call($random);
-		$this->send("\x01" . pack("P4V", $x, $y, $z, $w, $count));
-		return unpack("V*", $this->readExact($count * 4));
 	}
 
 	private function send(string $payload) : void{

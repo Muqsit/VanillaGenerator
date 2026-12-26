@@ -50,7 +50,7 @@ use function unpack;
  */
 final class Loader extends PluginBase{
 
-	public const int ACCELERATOR_PROTOCOL = 10004;
+	public const int ACCELERATOR_PROTOCOL = 10005;
 
 	/** @var TProcessLifespan|null */
 	private ?Generator $accelerator = null;
