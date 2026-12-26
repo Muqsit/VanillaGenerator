@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\object;
 
+use muqsit\vanillagenerator\BufferedRandom;
 use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\Leaves;
@@ -32,18 +33,29 @@ class TallGrass extends TerrainObject{
 			--$source_y;
 		}
 		$succeeded = false;
+		$grass_state = $this->grass_type->getStateId();
+		$random = new BufferedRandom($random, 768);
 		for($i = 0; $i < 128; ++$i){
 			$x = $source_x + $random->nextBoundedInt(8) - $random->nextBoundedInt(8);
 			$z = $source_z + $random->nextBoundedInt(8) - $random->nextBoundedInt(8);
 			$y = $source_y + $random->nextBoundedInt(4) - $random->nextBoundedInt(4);
 
-			$block_type = $world->getBlockAt($x, $y, $z)->getTypeId();
-			$block_type_below = $world->getBlockAt($x, $y - 1, $z)->getTypeId();
-			if($y < $height && $block_type === BlockTypeIds::AIR && ($block_type_below === BlockTypeIds::GRASS || $block_type_below === BlockTypeIds::DIRT)){
-				$world->setBlockAt($x, $y, $z, $this->grass_type);
+			if($y >= $height){
+				continue;
+			}
+			$chunk = $world->getChunk($x >> Chunk::COORD_BIT_SIZE, $z >> Chunk::COORD_BIT_SIZE);
+			$block_x = $x & Chunk::COORD_MASK;
+			$block_z = $z & Chunk::COORD_MASK;
+			if($chunk->getBlockStateId($block_x, $y, $block_z) !== Block::EMPTY_STATE_ID){
+				continue;
+			}
+			$block_type_below = $states[$chunk->getBlockStateId($block_x, $y - 1, $block_z)]->getTypeId();
+			if($block_type_below === BlockTypeIds::GRASS || $block_type_below === BlockTypeIds::DIRT){
+				$chunk->setBlockStateId($block_x, $y, $block_z, $grass_state);
 				$succeeded = true;
 			}
 		}
+		$random->sync();
 		return $succeeded;
 	}
 }
