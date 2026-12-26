@@ -94,6 +94,16 @@ final class BufferedRandom extends Random{
 		return $this->inner->nextSignedInt();
 	}
 
+	public function skip(int $count) : void{
+		if($this->index + $count <= $this->max_index){
+			$this->index += $count;
+			return;
+		}
+		for($i = 0; $i < $count; ++$i){
+			$this->nextSignedInt();
+		}
+	}
+
 	public function sync() : void{
 		if($this->index > $this->max_index){
 			return;

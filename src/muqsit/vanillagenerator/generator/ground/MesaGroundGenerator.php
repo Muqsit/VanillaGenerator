@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\ground;
 
+use muqsit\vanillagenerator\BufferedRandom;
 use muqsit\vanillagenerator\generator\noise\glowstone\SimplexOctaveGenerator;
 use pocketmine\block\Block;
 use pocketmine\block\utils\DirtType;
@@ -52,7 +53,7 @@ class MesaGroundGenerator extends GroundGenerator{
 		}
 	}
 
-	public function generateTerrainColumn(ChunkManager $world, Random $random, int $x, int $z, int $biome, float $surface_noise) : void{
+	public function generateTerrainColumn(ChunkManager $world, BufferedRandom $random, int $x, int $z, int $biome, float $surface_noise) : void{
 		$chunk = $world->getChunk($x >> Chunk::COORD_BIT_SIZE, $z >> Chunk::COORD_BIT_SIZE);
 		if($chunk === null){
 			return;

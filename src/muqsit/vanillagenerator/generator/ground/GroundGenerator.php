@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace muqsit\vanillagenerator\generator\ground;
 
+use muqsit\vanillagenerator\BufferedRandom;
 use muqsit\vanillagenerator\generator\overworld\biome\BiomeClimateManager;
 use pocketmine\block\Block;
 use pocketmine\block\BlockTypeIds;
 use pocketmine\block\RuntimeBlockStateRegistry;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\block\Water;
-use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
 use pocketmine\world\format\SubChunk;
@@ -46,13 +46,13 @@ class GroundGenerator{
 	 * Generates a terrain column.
 	 *
 	 * @param ChunkManager $world the affected world
-	 * @param Random $random the PRNG to use
+	 * @param BufferedRandom $random the PRNG to use
 	 * @param int $x the chunk X coordinate
 	 * @param int $z the chunk Z coordinate
 	 * @param int $biome the biome this column is in
 	 * @param float $surface_noise the amplitude of random variation in surface height
 	 */
-	public function generateTerrainColumn(ChunkManager $world, Random $random, int $x, int $z, int $biome, float $surface_noise) : void{
+	public function generateTerrainColumn(ChunkManager $world, BufferedRandom $random, int $x, int $z, int $biome, float $surface_noise) : void{
 		$sea_level = 64;
 
 		$top_mat_initial = $top_mat = $this->top_material->getStateId();
@@ -86,12 +86,26 @@ class GroundGenerator{
 			}
 		}
 
+		$deferred = $this->bedrock_roughness > 0;
+		$pending_y = 255;
 		for($y = 255; $y >= 0;){
 			$sub_chunk = $chunk->getSubChunk($y >> SubChunk::COORD_BIT_SIZE);
 			$layer = $sub_chunk->getBlockLayers()[0] ?? null;
 			$empty = $sub_chunk->getEmptyBlockId();
+			if($deferred){
+				if($y - SubChunk::COORD_MASK >= $this->bedrock_roughness){
+					if($layer === null && $empty === Block::EMPTY_STATE_ID){
+						$y -= SubChunk::EDGE_LENGTH;
+						$deep = -1;
+						continue;
+					}
+				}else{
+					$random->skip($pending_y - $y);
+					$deferred = false;
+				}
+			}
 			for($local_y = SubChunk::COORD_MASK; $local_y >= 0; --$local_y, --$y){
-				if($y <= $random->nextBoundedInt($this->bedrock_roughness)){
+				if(!$deferred && $y <= $random->nextBoundedInt($this->bedrock_roughness)){
 					$chunk->setBlockStateId($block_x, $y, $block_z, $bedrock);
 				}else{
 					$mat_state = $layer?->get($block_x, $local_y, $block_z) ?? $empty;
@@ -121,6 +135,10 @@ class GroundGenerator{
 							$chunk->setBlockStateId($block_x, $y, $block_z, $ground_mat);
 
 							if($deep === 0 && $ground_mat_id === BlockTypeIds::SAND){
+								if($deferred){
+									$random->skip($pending_y - $y + 1);
+									$pending_y = $y - 1;
+								}
 								$deep = $random->nextBoundedInt(4) + max(0, $y - $sea_level - 1);
 								$ground_mat = $sandstone;
 								$ground_mat_id = BlockTypeIds::SANDSTONE;
