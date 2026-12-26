@@ -12,6 +12,7 @@ use pocketmine\block\VanillaBlocks;
 use pocketmine\utils\Random;
 use pocketmine\world\ChunkManager;
 use pocketmine\world\format\Chunk;
+use pocketmine\world\format\SubChunk;
 use function array_fill;
 use function round;
 
@@ -101,46 +102,51 @@ class MesaGroundGenerator extends GroundGenerator{
 		$x &= Chunk::COORD_MASK;
 		$z &= Chunk::COORD_MASK;
 
-		for($y = 255; $y >= 0; --$y){
-			$mat_id = $chunk->getBlockStateId($x, $y, $z);
-			if($y < (int) $bryce_canyon_height && $mat_id === Block::EMPTY_STATE_ID){
-				$chunk->setBlockStateId($x, $y, $z, $stone);
-				$mat_id = $stone;
-			}
-			if($y <= $random->nextBoundedInt(5)){
-				$chunk->setBlockStateId($x, $y, $z, $bedrock);
-			}elseif($mat_id === Block::EMPTY_STATE_ID){
-				$deep = -1;
-			}elseif($mat_id === $stone){
-				if($deep === -1){
-					$ground_set = false;
-					if($y >= $sea_level - 5 && $y <= $sea_level){
-						$ground_mat = $ground_mat_initial;
-					}
-
-					$deep = $surface_height + max(0, $y - $sea_level - 1);
-					if($y >= $sea_level - 2){
-						if($this->type === self::FOREST && $y > $sea_level + 22 + ($surface_height << 1)){
-							$top_mat = $colored ? $grass : $coarse_dirt;
-							$chunk->setBlockStateId($x, $y, $z, $top_mat);
-						}elseif($y > $sea_level + 2 + $surface_height){
-							$color = $this->color_layer[($y + $color_offset) % count($this->color_layer)];
-							$color = $y < $sea_level || $y > 128 ? DyeColor::ORANGE : ($colored ? $color : null);
-							$chunk->setBlockStateId($x, $y, $z, $color === null ? $hardened_clay : $color_states[$color->name]);
-						}else{
-							$chunk->setBlockStateId($x, $y, $z, $top_mat_initial);
-							$ground_set = true;
+		for($y = 255; $y >= 0;){
+			$sub_chunk = $chunk->getSubChunk($y >> SubChunk::COORD_BIT_SIZE);
+			$layer = $sub_chunk->getBlockLayers()[0] ?? null;
+			$empty = $sub_chunk->getEmptyBlockId();
+			for($local_y = $y & SubChunk::COORD_MASK; $local_y >= 0; --$local_y, --$y){
+				$mat_id = $layer?->get($x, $local_y, $z) ?? $empty;
+				if($y < (int) $bryce_canyon_height && $mat_id === Block::EMPTY_STATE_ID){
+					$chunk->setBlockStateId($x, $y, $z, $stone);
+					$mat_id = $stone;
+				}
+				if($y <= $random->nextBoundedInt(5)){
+					$chunk->setBlockStateId($x, $y, $z, $bedrock);
+				}elseif($mat_id === Block::EMPTY_STATE_ID){
+					$deep = -1;
+				}elseif($mat_id === $stone){
+					if($deep === -1){
+						$ground_set = false;
+						if($y >= $sea_level - 5 && $y <= $sea_level){
+							$ground_mat = $ground_mat_initial;
 						}
-					}else{
-						$chunk->setBlockStateId($x, $y, $z, $ground_mat);
-					}
-				}elseif($deep > 0){
-					--$deep;
-					if($ground_set){
-						$chunk->setBlockStateId($x, $y, $z, $ground_mat_initial);
-					}else{
-						$color = $this->color_layer[($y + $color_offset) % count($this->color_layer)];
-						$chunk->setBlockStateId($x, $y, $z, $color === null ? $hardened_clay : $color_states[$color->name]);
+
+						$deep = $surface_height + max(0, $y - $sea_level - 1);
+						if($y >= $sea_level - 2){
+							if($this->type === self::FOREST && $y > $sea_level + 22 + ($surface_height << 1)){
+								$top_mat = $colored ? $grass : $coarse_dirt;
+								$chunk->setBlockStateId($x, $y, $z, $top_mat);
+							}elseif($y > $sea_level + 2 + $surface_height){
+								$color = $this->color_layer[($y + $color_offset) % count($this->color_layer)];
+								$color = $y < $sea_level || $y > 128 ? DyeColor::ORANGE : ($colored ? $color : null);
+								$chunk->setBlockStateId($x, $y, $z, $color === null ? $hardened_clay : $color_states[$color->name]);
+							}else{
+								$chunk->setBlockStateId($x, $y, $z, $top_mat_initial);
+								$ground_set = true;
+							}
+						}else{
+							$chunk->setBlockStateId($x, $y, $z, $ground_mat);
+						}
+					}elseif($deep > 0){
+						--$deep;
+						if($ground_set){
+							$chunk->setBlockStateId($x, $y, $z, $ground_mat_initial);
+						}else{
+							$color = $this->color_layer[($y + $color_offset) % count($this->color_layer)];
+							$chunk->setBlockStateId($x, $y, $z, $color === null ? $hardened_clay : $color_states[$color->name]);
+						}
 					}
 				}
 			}
